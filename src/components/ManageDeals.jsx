@@ -1,4 +1,5 @@
 import React, { useContext, useState } from 'react';
+import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
 import { Table, Button, Space, Avatar, Tag, Input, Select, Popconfirm, message, Row, Col, Drawer, Modal, Form, Divider, DatePicker } from 'antd';
 import {
   SearchOutlined, CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined,
@@ -152,7 +153,7 @@ export const ManageDeals = () => {
         const user = getUserById(record.userId);
         return (
           <Space>
-            <Avatar src={user?.avatar} size="default" />
+            <Avatar src={anhThuNho(user?.avatar)} size="default" />
             <div>
               <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>{user?.name || 'Ẩn danh'}</div>
               <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{getDeptName(user?.deptId)}</div>
@@ -298,7 +299,7 @@ export const ManageDeals = () => {
               <div className="premium-card" style={{ padding: 16 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: 1, marginBottom: 12 }}>NHÂN SỰ THỰC HIỆN</div>
                 <Space size={12}>
-                  <Avatar src={detailUser.avatar} size={48} style={{ border: '2px solid var(--primary-color)' }} />
+                  <Avatar src={anhThuNho(detailUser.avatar)} size={48} style={{ border: '2px solid var(--primary-color)' }} />
                   <div>
                     <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 16 }}>{detailUser.name}</div>
                     <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{detailUser.role} · {getDeptName(detailUser.deptId)}</div>
@@ -347,7 +348,7 @@ export const ManageDeals = () => {
                   </div>
                   <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', border: '2px solid var(--border-color)' }}>
                     <img
-                      src={detailRecord.contractPhotoUrl}
+                      src={anhXemLon(detailRecord.contractPhotoUrl)}
                       alt="Ảnh hợp đồng"
                       style={{ width: '100%', maxHeight: 320, objectFit: 'cover', display: 'block', cursor: 'pointer' }}
                       onClick={() => window.open(detailRecord.contractPhotoUrl, '_blank')}

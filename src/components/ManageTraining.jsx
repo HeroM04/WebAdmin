@@ -1,4 +1,5 @@
 import React, { useContext, useState, useEffect, useRef } from 'react';
+import { anhThuNho } from '../utils/anhCloudinary';
 import { Table, Button, Space, Avatar, Tag, Input, Select, Popconfirm, message, Row, Col, Drawer, Modal, Form, DatePicker, TimePicker, Progress, Tabs } from 'antd';
 import dayjs from 'dayjs';
 import {
@@ -611,7 +612,7 @@ export const ManageTraining = () => {
                     const u = getUserById(att.userId || att);
                     return u ? (
                       <Tag key={att.userId || att} closable onClose={() => removeAttendeeFromSession(qrSessionId, att.userId || att)} color="success" style={{ padding: '4px 10px', borderRadius: 20 }}>
-                        <Avatar src={u.avatar} size={14} style={{ marginRight: 4 }} />{u.name}
+                        <Avatar src={anhThuNho(u.avatar)} size={14} style={{ marginRight: 4 }} />{u.name}
                       </Tag>
                     ) : null;
                   })}
@@ -820,7 +821,7 @@ export const ManageTraining = () => {
                         <div key={att.userId || att} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: 'var(--bg-secondary)', borderRadius: 8, justifyContent: 'space-between' }}>
                           <Space>
                             <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--primary-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#fff', fontWeight: 700 }}>{i + 1}</div>
-                            <Avatar src={u.avatar} size={28} />
+                            <Avatar src={anhThuNho(u.avatar)} size={28} />
                             <div>
                               <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>{u.name}</div>
                               <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{u.role}</div>

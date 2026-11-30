@@ -1,4 +1,5 @@
 import React, { useContext, useState } from 'react';
+import { anhThuNho } from '../utils/anhCloudinary';
 import { Table, Button, Space, Input, InputNumber, Popconfirm, message, Row, Col, Drawer, Modal, Form, Avatar, Select, Tag } from 'antd';
 import {
   SearchOutlined, DeleteOutlined, EditOutlined, PlusOutlined,
@@ -194,7 +195,7 @@ export const Departments = () => {
       key: 'user',
       render: (_, record) => (
         <Space>
-          <Avatar src={record.avatar} size="small" />
+          <Avatar src={anhThuNho(record.avatar)} size="small" />
           <div>
             <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>{record.name}</div>
             <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{record.role}</div>

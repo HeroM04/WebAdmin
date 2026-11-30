@@ -1,4 +1,5 @@
 import React, { useContext, useMemo, useState } from 'react';
+import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
 import { Table, Button, Space, Avatar, Tag, Input, Select, Image, Popconfirm, Alert, message } from 'antd';
 import { TeamOutlined, DownloadOutlined, CheckCircleOutlined, CloseCircleOutlined, ClockCircleOutlined, SearchOutlined, DeleteOutlined, CopyOutlined } from '@ant-design/icons';
 import { AppContext } from '../context/AppContext';
@@ -121,7 +122,7 @@ export const DaoTao1Kem1 = () => {
         const u = nguoi(r.userId);
         return (
           <Space>
-            <Avatar src={u?.avatar || r.userAvatar} />
+            <Avatar src={anhThuNho(u?.avatar || r.userAvatar)} />
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{u?.name || r.userName}</span>
               <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{u?.phone}</span>
@@ -135,7 +136,7 @@ export const DaoTao1Kem1 = () => {
       title: 'Hình ảnh',
       dataIndex: 'photoUrl',
       key: 'photoUrl',
-      render: (url) => url ? <Image src={url} width={60} style={{ borderRadius: 6 }} /> : <span style={{ color: 'var(--text-secondary)' }}>Không có ảnh</span>,
+      render: (url) => url ? <Image src={anhThuNho(url)} preview={{ src: anhXemLon(url) }} width={60} style={{ borderRadius: 6 }} /> : <span style={{ color: 'var(--text-secondary)' }}>Không có ảnh</span>,
     },
     {
       title: 'Nộp lúc',

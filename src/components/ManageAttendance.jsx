@@ -1,4 +1,5 @@
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
 import { Table, Button, Space, Avatar, Tag, Input, Select, Popconfirm, message, Row, Col, Drawer, Modal, Form, Divider, Badge, Upload, DatePicker, TimePicker, Tabs, Alert } from 'antd';
 import dayjs from 'dayjs';
 import {
@@ -441,7 +442,7 @@ const AttendanceLogs = () => {
         const user = getUserById(record.userId);
         return (
           <Space>
-            <Avatar src={user?.avatar} size="default" />
+            <Avatar src={anhThuNho(user?.avatar)} size="default" />
             <div>
               <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>{user?.name || 'Ẩn danh'}</div>
               <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{getDeptName(user?.deptId)}</div>
@@ -502,9 +503,9 @@ const AttendanceLogs = () => {
         const cIn = record.checkinRecord;
         return (
           <Space size={4}>
-            <img src={user?.avatar} alt="profile" style={{ width: 36, height: 36, borderRadius: 6, objectFit: 'cover', border: '2px solid var(--border-color)', cursor: 'pointer' }} title="Ảnh hồ sơ" onClick={() => setPreviewImg(user?.avatar)} onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/100x100?text=No+Avatar'; }} />
+            <img src={anhThuNho(user?.avatar)} alt="profile" style={{ width: 36, height: 36, borderRadius: 6, objectFit: 'cover', border: '2px solid var(--border-color)', cursor: 'pointer' }} title="Ảnh hồ sơ" onClick={() => setPreviewImg(user?.avatar)} onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/100x100?text=No+Avatar'; }} />
             {cIn && cIn.photoUrl ? (
-              <img src={cIn.photoUrl} alt="checkin" style={{ width: 36, height: 36, borderRadius: 6, objectFit: 'cover', border: '2px solid var(--primary-color)', cursor: 'pointer' }} onClick={() => setPreviewImg(cIn.photoUrl)} title="Ảnh check-in (click xem)" onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/100x100?text=No+Photo'; }} />
+              <img src={anhThuNho(cIn.photoUrl)} alt="checkin" style={{ width: 36, height: 36, borderRadius: 6, objectFit: 'cover', border: '2px solid var(--primary-color)', cursor: 'pointer' }} onClick={() => setPreviewImg(cIn.photoUrl)} title="Ảnh check-in (click xem)" onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/100x100?text=No+Photo'; }} />
             ) : <span style={{fontSize: 10, color: '#ccc'}}>—</span>}
           </Space>
         );
@@ -698,7 +699,7 @@ const AttendanceLogs = () => {
             <div style={{ background: 'linear-gradient(135deg, #10b981 0%, #3b82f6 100%)', padding: '32px 28px', position: 'relative', overflow: 'hidden' }}>
               <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,0.1)' }} />
               <Space size={16} align="start">
-                <Avatar src={detailUser.avatar} size={64} style={{ border: '3px solid rgba(255,255,255,0.5)' }} />
+                <Avatar src={anhThuNho(detailUser.avatar)} size={64} style={{ border: '3px solid rgba(255,255,255,0.5)' }} />
                 <div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', fontFamily: 'Inter, sans-serif' }}>{detailUser.name}</div>
                   <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>{detailUser.role} • {getDeptName(detailUser.deptId)}</div>
@@ -791,18 +792,18 @@ const AttendanceLogs = () => {
                     <Row gutter={12}>
                       <Col span={detailRecord.checkinRecord?.photoUrl && detailRecord.checkoutRecord?.photoUrl ? 8 : 12}>
                         <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--text-secondary)', marginBottom: 8 }}>Ảnh hồ sơ</div>
-                        <img src={detailUser.avatar} alt="profile" style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 10, border: '2px solid var(--border-color)', cursor: 'zoom-in' }} onClick={() => setPreviewImg(detailUser.avatar)} />
+                        <img src={anhXemLon(detailUser.avatar)} alt="profile" style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 10, border: '2px solid var(--border-color)', cursor: 'zoom-in' }} onClick={() => setPreviewImg(detailUser.avatar)} />
                       </Col>
                       {detailRecord.checkinRecord?.photoUrl && (
                         <Col span={detailRecord.checkinRecord?.photoUrl && detailRecord.checkoutRecord?.photoUrl ? 8 : 12}>
                           <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--primary-color)', marginBottom: 8, fontWeight: 600 }}>Ảnh Check-in</div>
-                          <img src={detailRecord.checkinRecord.photoUrl} alt="checkin" style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 10, border: '2px solid var(--primary-color)', cursor: 'zoom-in' }} onClick={() => setPreviewImg(detailRecord.checkinRecord.photoUrl)} />
+                          <img src={anhXemLon(detailRecord.checkinRecord.photoUrl)} alt="checkin" style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 10, border: '2px solid var(--primary-color)', cursor: 'zoom-in' }} onClick={() => setPreviewImg(detailRecord.checkinRecord.photoUrl)} />
                         </Col>
                       )}
                       {detailRecord.checkoutRecord?.photoUrl && (
                         <Col span={detailRecord.checkinRecord?.photoUrl && detailRecord.checkoutRecord?.photoUrl ? 8 : 12}>
                           <div style={{ textAlign: 'center', fontSize: 11, color: '#ef4444', marginBottom: 8, fontWeight: 600 }}>Ảnh Check-out</div>
-                          <img src={detailRecord.checkoutRecord.photoUrl} alt="checkout" style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 10, border: '2px solid #ef4444', cursor: 'zoom-in' }} onClick={() => setPreviewImg(detailRecord.checkoutRecord.photoUrl)} />
+                          <img src={anhXemLon(detailRecord.checkoutRecord.photoUrl)} alt="checkout" style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 10, border: '2px solid #ef4444', cursor: 'zoom-in' }} onClick={() => setPreviewImg(detailRecord.checkoutRecord.photoUrl)} />
                         </Col>
                       )}
                     </Row>
@@ -822,7 +823,7 @@ const AttendanceLogs = () => {
                           display: 'flex', gap: 10, alignItems: 'flex-start',
                           background: l.status === 'PENDING' ? 'rgba(245, 158, 11, 0.06)' : 'transparent' }}>
                           {l.photoUrl ? (
-                            <img src={l.photoUrl} alt="" onClick={() => setPreviewImg(l.photoUrl)}
+                            <img src={anhThuNho(l.photoUrl)} alt="" onClick={() => setPreviewImg(l.photoUrl)}
                               style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, cursor: 'zoom-in', flex: '0 0 auto' }} />
                           ) : null}
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -997,7 +998,7 @@ const AttendanceLogs = () => {
       {/* Full-screen image preview */}
       {previewImg && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, cursor: 'zoom-out' }} onClick={() => setPreviewImg(null)}>
-          <img src={previewImg} alt="preview" style={{ maxWidth: '80vw', maxHeight: '80vh', borderRadius: 16, boxShadow: '0 0 60px rgba(0,0,0,0.8)' }} />
+          <img src={anhXemLon(previewImg)} alt="preview" style={{ maxWidth: '80vw', maxHeight: '80vh', borderRadius: 16, boxShadow: '0 0 60px rgba(0,0,0,0.8)' }} />
           <div style={{ position: 'absolute', top: 24, right: 24, color: '#fff', fontSize: 13, background: 'rgba(0,0,0,0.5)', padding: '6px 14px', borderRadius: 20 }}>Nhấp để đóng</div>
         </div>
       )}

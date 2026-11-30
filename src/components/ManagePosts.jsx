@@ -1,4 +1,5 @@
 import React, { useContext, useState } from 'react';
+import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
 import { Table, Button, Space, Avatar, Tag, Input, Select, Popconfirm, message, Row, Col, Drawer, Modal, Form, Progress, Divider, DatePicker } from 'antd';
 import {
   SearchOutlined, CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined,
@@ -190,7 +191,7 @@ export const ManagePosts = () => {
         const user = getUserById(record.userId);
         return (
           <Space>
-            <Avatar src={user?.avatar} size="small" />
+            <Avatar src={anhThuNho(user?.avatar)} size="small" />
             <div>
               <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>{user?.name || 'Ẩn danh'}</div>
               <Tag color={PLATFORM_TAG_COLORS[nenTangOf(record.platform)] || 'default'} style={{ fontSize: 10, marginTop: 2 }}>{tenNenTang(record.platform)}</Tag>
@@ -241,7 +242,7 @@ export const ManagePosts = () => {
       width: 80,
       render: (_, record) => (
         record.screenshotUrl ? (
-          <img src={record.screenshotUrl} alt="screenshot" style={{ width: 40, height: 40, borderRadius: 6, objectFit: 'cover', border: '1px solid var(--border-color)', cursor: 'zoom-in' }} title="Ảnh chụp màn hình (click xem)" onClick={() => setPreviewImg(record.screenshotUrl)} onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/100x100?text=L%E1%BB%97i+%E1%BA%A3nh'; }} />
+          <img src={anhThuNho(record.screenshotUrl)} alt="screenshot" style={{ width: 40, height: 40, borderRadius: 6, objectFit: 'cover', border: '1px solid var(--border-color)', cursor: 'zoom-in' }} title="Ảnh chụp màn hình (click xem)" onClick={() => setPreviewImg(record.screenshotUrl)} onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/100x100?text=L%E1%BB%97i+%E1%BA%A3nh'; }} />
         ) : <span style={{fontSize: 10, color: 'var(--text-secondary)'}}>Không có</span>
       )
     },
@@ -336,7 +337,7 @@ export const ManagePosts = () => {
             <div style={{ background: `linear-gradient(135deg, ${PLATFORM_COLORS[nenTangOf(detailRecord.platform)] || '#3b82f6'} 0%, #8b5cf6 100%)`, padding: '28px', position: 'relative', overflow: 'hidden' }}>
               <div style={{ position: 'absolute', top: -20, right: -20, width: 100, height: 100, borderRadius: '50%', background: 'rgba(255,255,255,0.1)' }} />
               <Space size={14} align="start">
-                <Avatar src={detailUser.avatar} size={56} style={{ border: '3px solid rgba(255,255,255,0.5)' }} />
+                <Avatar src={anhThuNho(detailUser.avatar)} size={56} style={{ border: '3px solid rgba(255,255,255,0.5)' }} />
                 <div>
                   <div style={{ fontSize: 18, fontWeight: 800, color: '#fff', fontFamily: 'Inter, sans-serif' }}>{detailUser.name}</div>
                   <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>Chia sẻ trên <strong>{tenNenTang(detailRecord.platform)}</strong></div>
@@ -372,7 +373,7 @@ export const ManagePosts = () => {
               {detailRecord.screenshotUrl && (
                 <div className="premium-card" style={{ padding: 16 }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: 1, marginBottom: 10 }}>ẢNH CHỤP MÀN HÌNH</div>
-                  <img src={detailRecord.screenshotUrl} alt="screenshot" style={{ width: '100%', borderRadius: 8, cursor: 'zoom-in', border: '1px solid var(--border-color)' }} onClick={() => setPreviewImg(detailRecord.screenshotUrl)} onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/400x300?text=L%E1%BB%97i+%E1%BA%A3nh'; }} />
+                  <img src={anhXemLon(detailRecord.screenshotUrl)} alt="screenshot" style={{ width: '100%', borderRadius: 8, cursor: 'zoom-in', border: '1px solid var(--border-color)' }} onClick={() => setPreviewImg(detailRecord.screenshotUrl)} onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/400x300?text=L%E1%BB%97i+%E1%BA%A3nh'; }} />
                 </div>
               )}
 
@@ -469,7 +470,7 @@ export const ManagePosts = () => {
 
       {/* Image Preview Modal */}
       <Modal open={!!previewImg} footer={null} onCancel={() => setPreviewImg(null)} centered>
-        <img src={previewImg} alt="preview" style={{ width: '100%' }} />
+        <img src={anhXemLon(previewImg)} alt="preview" style={{ width: '100%' }} />
       </Modal>
     </div>
   );

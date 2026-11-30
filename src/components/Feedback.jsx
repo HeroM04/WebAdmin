@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react';
+import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
 import { List, Avatar, Button, Input, Space, Tag, Badge, notification, Select, Rate, Divider, DatePicker, Image } from 'antd';
 import { 
   MessageOutlined, SendOutlined, PlayCircleOutlined, PauseCircleOutlined,
@@ -205,7 +206,8 @@ export const Feedback = () => {
                           {fb.imageUrls.map((url, i) => (
                             <Image
                               key={i}
-                              src={url}
+                              src={anhThuNho(url)}
+                              preview={{ src: anhXemLon(url) }}
                               width={72}
                               height={72}
                               style={{ objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border-color)' }}

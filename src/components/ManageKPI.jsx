@@ -1,4 +1,5 @@
 import React, { useContext, useState } from 'react';
+import { anhThuNho } from '../utils/anhCloudinary';
 import { Table, Button, Space, Avatar, Tag, Input, Select, DatePicker, Progress, Popconfirm, message, Drawer, Tooltip, Divider } from 'antd';
 import {
   SearchOutlined, FlagOutlined, TrophyOutlined,
@@ -183,7 +184,7 @@ export const ManageKPI = () => {
       sortDirections: ['ascend', 'descend'],
       render: (_, record) => (
         <Space>
-          <Avatar src={record.avatar} style={{ border: '2px solid var(--border-color)' }} />
+          <Avatar src={anhThuNho(record.avatar)} style={{ border: '2px solid var(--border-color)' }} />
           <div>
             <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{record.name} <span style={{ color: 'var(--text-secondary)', fontSize: 11, fontWeight: 'normal' }}>({record.id})</span></div>
             <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{getDeptName(record.deptId)}</div>
@@ -390,7 +391,7 @@ export const ManageKPI = () => {
               }}>
                 <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,0.1)' }} />
                 <Space size={16} align="center">
-                  <Avatar src={detailUser.avatar} size={64} style={{ border: '3px solid rgba(255,255,255,0.3)' }} />
+                  <Avatar src={anhThuNho(detailUser.avatar)} size={64} style={{ border: '3px solid rgba(255,255,255,0.3)' }} />
                   <div>
                     <div style={{ fontSize: 22, fontWeight: 800, color: '#fff' }}>{detailUser.name}</div>
                     <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, marginTop: 4 }}>{detailUser.id} • {getDeptName(detailUser.deptId)}</div>

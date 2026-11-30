@@ -1,4 +1,5 @@
 import React, { useContext, useMemo, useState } from 'react';
+import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
 import { Table, Button, Space, Avatar, Tag, Input, Select, Popconfirm, message, Row, Col, Drawer, Modal, Form, Tooltip, Divider, DatePicker } from 'antd';
 import {
   SearchOutlined, CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined,
@@ -154,7 +155,7 @@ export const ManageMeetings = () => {
         const user = getUserById(record.userId);
         return (
           <Space>
-            <Avatar src={user?.avatar} size="small" />
+            <Avatar src={anhThuNho(user?.avatar)} size="small" />
             <div>
               <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>{user?.name || 'Ẩn danh'}</div>
               <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{getDeptName(user?.deptId)}</div>
@@ -274,7 +275,7 @@ export const ManageMeetings = () => {
             <div style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)', padding: '32px 28px', position: 'relative', overflow: 'hidden' }}>
               <div style={{ position: 'absolute', bottom: -20, right: -20, width: 100, height: 100, borderRadius: '50%', background: 'rgba(255,255,255,0.1)' }} />
               <Space size={16} align="start">
-                <Avatar src={detailUser.avatar} size={60} style={{ border: '3px solid rgba(255,255,255,0.5)' }} />
+                <Avatar src={anhThuNho(detailUser.avatar)} size={60} style={{ border: '3px solid rgba(255,255,255,0.5)' }} />
                 <div>
                   <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', fontFamily: 'Inter, sans-serif' }}>{detailUser.name}</div>
                   <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>Báo cáo thực chiến</div>
@@ -324,7 +325,7 @@ export const ManageMeetings = () => {
                   </div>
                   <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', border: '2px solid var(--border-color)' }}>
                     <img
-                      src={detailRecord.photoUrl}
+                      src={anhXemLon(detailRecord.photoUrl)}
                       alt="Ảnh minh chứng thực chiến"
                       style={{ width: '100%', maxHeight: 320, objectFit: 'cover', display: 'block', cursor: 'pointer' }}
                       onClick={() => window.open(detailRecord.photoUrl, '_blank')}

@@ -1,4 +1,5 @@
 import { Avatar } from 'antd';
+import { anhThuNho } from '../../utils/anhCloudinary';
 
 // Màu nền ảnh đại diện chữ cái: trầm, theo NGƯỜI (id) chứ không theo hạng —
 // đổi tháng hay lọc tên thì mỗi người vẫn giữ đúng màu của mình.
@@ -7,7 +8,7 @@ const chuCai = (ten = '') => ten.trim().split(/\s+/).slice(-1)[0]?.[0]?.toUpperC
 
 /** Ảnh đại diện nhân sự; chưa có ảnh thì chữ cái cuối của tên trên nền trầm. */
 export const AnhNguoi = ({ nguoi, size }) => (
-  <Avatar size={size} src={nguoi.avatar || undefined}
+  <Avatar size={size} src={anhThuNho(nguoi.avatar) || undefined}
           style={{ background: MAU_AVATAR[(nguoi.id || 0) % MAU_AVATAR.length], fontWeight: 600, flex: '0 0 auto' }}>
     {chuCai(nguoi.name)}
   </Avatar>
