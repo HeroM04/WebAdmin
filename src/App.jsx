@@ -119,7 +119,9 @@ const MainAppContent = () => {
           <Route path="phong-ban" element={<ProtectedRoute allowedRoles={['ADMIN']}><Departments /></ProtectedRoute>} />
           <Route path="kpi" element={<ManageKPI />} />
 
-          <Route path="*" element={<Navigate to="cham-cong" replace />} />
+          {/* Đường dẫn TUYỆT ĐỐI: "cham-cong" tương đối bị nối vào chính đường dẫn sai
+              (/admin/bai-dang → /admin/bai-dang/cham-cong → …) và lặp vô tận (30/11/2026). */}
+          <Route path="*" element={<Navigate to="/admin/cham-cong" replace />} />
         </Route>
 
         {/* FALLBACK */}
