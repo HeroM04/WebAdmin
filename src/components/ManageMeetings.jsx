@@ -122,6 +122,7 @@ export const ManageMeetings = () => {
     rows: filtered,
     tenMuc: 'báo cáo thực chiến',
     duyetMot: (id) => apiClient.put(`/field-battle/${id}/approve`, {}),
+    xoaMot: (id) => apiClient.delete(`/field-battle/${id}`),
     taiLai: () => refresh('meetings', 'kpi'),
     lyDoKhongChon: (r) => (idNopTrung.has(r.id) ? 'Nộp trùng — xem và duyệt riêng' : null),
   });

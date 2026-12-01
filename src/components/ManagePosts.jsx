@@ -159,6 +159,7 @@ export const ManagePosts = () => {
     rows: filtered,
     tenMuc: 'bài đăng',
     duyetMot: (id) => apiClient.put(`/social-posts/${id}/approve`, {}),
+    xoaMot: (id) => apiClient.delete(`/social-posts/${id}`),
     taiLai: () => refresh('posts', 'kpi'),
   });
 

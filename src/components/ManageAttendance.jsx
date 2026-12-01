@@ -375,6 +375,12 @@ const AttendanceLogs = () => {
         await apiClient.put(`/attendance/${r.id}/status?status=APPROVED`);
       }
     },
+    xoaMot: async (id) => {
+      const ngay = filtered.find((d) => d.id === id);
+      for (const r of ngay?.records || []) {
+        await apiClient.delete(`/attendance/${r.id}`);
+      }
+    },
     taiLai: () => Promise.all([taiDuLieu(), refresh('attendance', 'kpi')]),
   });
 

@@ -77,6 +77,7 @@ export const DaoTao1Kem1 = () => {
     rows: hienThi,
     tenMuc: 'báo cáo đào tạo 1-1',
     duyetMot: (id) => apiClient.put(`/training/1-on-1/${id}/approve`, {}),
+    xoaMot: (id) => apiClient.delete(`/training/1-on-1/${id}`),
     taiLai: () => refresh('oneOnOne', 'kpi'),
     lyDoKhongChon: (r) => (idNopTrung.has(r.id) ? 'Nộp trùng — xem và duyệt riêng' : null),
   });
