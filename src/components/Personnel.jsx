@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { anhThuNho } from '../utils/anhCloudinary';
-import { Table, Button, Space, Avatar, Tag, Modal, Form, Input, Select, Popconfirm, Card, Row, Col, Divider, message, Drawer, Descriptions, Progress, Upload, DatePicker, Tabs, Badge, Checkbox } from 'antd';
+import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
+import { Table, Button, Space, Avatar, Tag, Modal, Form, Input, Select, Popconfirm, Card, Row, Col, Divider, message, Drawer, Descriptions, Progress, Upload, DatePicker, Tabs, Badge, Checkbox, Image } from 'antd';
 import dayjs from 'dayjs';
 import { AppContext } from '../context/AppContext';
 import { rowClick } from '../utils/tableRow';
@@ -43,6 +43,7 @@ const PersonnelList = () => {
   const [detailUser, setDetailUser] = useState(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
+  const [xemAnh, setXemAnh] = useState(null); // ảnh hồ sơ đang phóng to
   const [form] = Form.useForm();
 
   // Open Modal for Add
@@ -240,7 +241,11 @@ const PersonnelList = () => {
       key: 'name',
       render: (_, record) => (
         <Space>
-          <Avatar src={anhThuNho(record.avatar)} size="default" style={{ border: '2px solid var(--border-color)' }} />
+          <span className={record.avatar ? 'no-row-click' : undefined} title={record.avatar ? 'Bấm để xem ảnh lớn' : undefined}
+            onClick={record.avatar ? (e) => { e.stopPropagation(); setXemAnh(record.avatar); } : undefined}
+            style={{ cursor: record.avatar ? 'zoom-in' : undefined, display: 'inline-flex' }}>
+            <Avatar src={anhThuNho(record.avatar)} size="default" style={{ border: '2px solid var(--border-color)' }} />
+          </span>
           <div>
             <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{record.name}</span>
             <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{record.email}</div>
@@ -691,7 +696,10 @@ const PersonnelList = () => {
               <div style={{ background: `linear-gradient(135deg, ${roleColor} 0%, ${roleColor}99 100%)`, padding: '32px 28px', position: 'relative', overflow: 'hidden' }}>
                 <div style={{ position: 'absolute', bottom: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,0.1)' }} />
                 <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                  <Avatar src={anhThuNho(detailUser.avatar)} size={72} style={{ border: '4px solid rgba(255,255,255,0.5)', flexShrink: 0 }} />
+                  <Avatar src={anhThuNho(detailUser.avatar)} size={72}
+                    onClick={detailUser.avatar ? () => setXemAnh(detailUser.avatar) : undefined}
+                    title={detailUser.avatar ? 'Bấm để xem ảnh lớn' : undefined}
+                    style={{ border: '4px solid rgba(255,255,255,0.5)', flexShrink: 0, cursor: detailUser.avatar ? 'zoom-in' : undefined }} />
                   <div>
                     <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', fontFamily: 'Inter, sans-serif' }}>{detailUser.name}</div>
                     <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: 2 }}>{detailUser.role}</div>
@@ -809,6 +817,14 @@ const PersonnelList = () => {
         onClose={() => setXemPhien(null)}
       />
 
+      {/* Xem ảnh hồ sơ cỡ lớn: bấm avatar ở bảng hoặc trong chi tiết nhân sự */}
+      {xemAnh && (
+        <Image
+          style={{ display: 'none' }}
+          src={anhThuNho(xemAnh)}
+          preview={{ open: true, src: anhXemLon(xemAnh), onOpenChange: (mo) => { if (!mo) setXemAnh(null); } }}
+        />
+      )}
     </div>
   );
 };
