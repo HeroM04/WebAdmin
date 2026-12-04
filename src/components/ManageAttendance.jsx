@@ -824,7 +824,11 @@ const AttendanceLogs = () => {
                       Tất cả lượt chấm công trong ngày ({detailRecord.records.length})
                     </Divider>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {detailRecord.records.map((l) => (
+                      {detailRecord.records.map((l) => {
+                        // Đánh số khi trong ngày có nhiều lượt cùng loại, vd. về nhưng bấm nhầm Vào
+                        const cungLoai = detailRecord.records.filter((x) => (x.actionType === 'CHECK_OUT') === (l.actionType === 'CHECK_OUT'));
+                        const lan = cungLoai.length > 1 ? ` lần ${cungLoai.indexOf(l) + 1}` : '';
+                        return (
                         <div key={l.id} style={{ border: '1px solid var(--border-color)', borderRadius: 10, padding: '10px 12px',
                           display: 'flex', gap: 10, alignItems: 'flex-start',
                           background: l.status === 'PENDING' ? 'rgba(245, 158, 11, 0.06)' : 'transparent' }}>
@@ -835,7 +839,7 @@ const AttendanceLogs = () => {
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                               <Tag color={l.actionType === 'CHECK_OUT' ? 'blue' : 'green'} style={{ marginInlineEnd: 0 }}>
-                                {l.actionType === 'CHECK_OUT' ? 'Ra' : 'Vào'}
+                                {l.actionType === 'CHECK_OUT' ? 'Ra' : 'Vào'}{lan}
                               </Tag>
                               <b style={{ fontSize: 13 }}>{new Date(l.checkinTime).toLocaleString('vi-VN')}</b>
                               <StatusTag status={l.status} />
@@ -863,7 +867,8 @@ const AttendanceLogs = () => {
                             </Space>
                           )}
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 ) : null}
