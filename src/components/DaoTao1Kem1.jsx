@@ -1,6 +1,7 @@
 import React, { useContext, useMemo, useState } from 'react';
 import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
-import { Table, Button, Space, Avatar, Tag, Input, Select, Image, Popconfirm, Alert, message } from 'antd';
+import { Table, Button, Space, Avatar, Tag, Input, Select, Image, Popconfirm, Alert, message, DatePicker } from 'antd';
+import dayjs from 'dayjs';
 import { TeamOutlined, DownloadOutlined, CheckCircleOutlined, CloseCircleOutlined, ClockCircleOutlined, SearchOutlined, DeleteOutlined, CopyOutlined } from '@ant-design/icons';
 import { AppContext } from '../context/AppContext';
 import { apiClient } from '../utils/apiClient';
@@ -32,6 +33,8 @@ export const DaoTao1Kem1 = () => {
   // Mặc định mở ra là thấy việc cần làm; không còn đơn chờ thì tự nhiên trống
   const [locTrangThai, setLocTrangThai] = useState('PENDING');
   const [tuKhoa, setTuKhoa] = useState('');
+  // Lọc theo tháng nộp (giờ máy người xem = giờ VN); để trống là mọi tháng
+  const [thang, setThang] = useState(null);
   const [dangXuLy, setDangXuLy] = useState(null);   // id đang duyệt/từ chối
   const [hoiLyDo, hopLyDo] = useHopLyDoTuChoi();
 
@@ -62,8 +65,9 @@ export const DaoTao1Kem1 = () => {
 
   const hienThi = useMemo(() => oneOnOneTrainings.filter(o =>
     (locTrangThai === 'ALL' || o.status === locTrangThai)
+    && (!thang || (o.submittedAt && dayjs(o.submittedAt).isSame(thang, 'month')))
     && khopTen(tuKhoa, nguoi(o.userId)?.name || o.userName, o.content)
-  ), [oneOnOneTrainings, locTrangThai, tuKhoa, users]);
+  ), [oneOnOneTrainings, locTrangThai, thang, tuKhoa, users]);
 
   /*
    * Báo cáo nộp trùng: cùng người, cùng nội dung, nộp cách nhau không quá 30
@@ -215,7 +219,7 @@ export const DaoTao1Kem1 = () => {
       { title: 'Nội dung', key: 'content' },
       { title: 'Thời gian', key: 'submittedAt' },
       { title: 'Trạng thái', key: 'status' },
-    ], 'Bao_Cao_Dao_Tao_1_1.csv');
+    ], thang ? `Bao_Cao_Dao_Tao_1_1_${thang.format('MM_YYYY')}.csv` : 'Bao_Cao_Dao_Tao_1_1.csv');
   };
 
   return (
@@ -230,6 +234,8 @@ export const DaoTao1Kem1 = () => {
         <Space wrap>
           <Input placeholder="Tìm theo tên, nội dung..." allowClear prefix={<SearchOutlined />} style={{ width: 240 }}
                  onChange={e => setTuKhoa(e.target.value)} />
+          <DatePicker picker="month" value={thang} onChange={setThang} format="MM/YYYY"
+                      placeholder="Tất cả các tháng" allowClear style={{ width: 150 }} />
           <Select value={locTrangThai} onChange={setLocTrangThai} style={{ width: 160 }} options={[
             { value: 'PENDING', label: 'Chờ duyệt' },
             { value: 'APPROVED', label: 'Đã duyệt' },
@@ -266,7 +272,7 @@ export const DaoTao1Kem1 = () => {
         rowSelection={hangLoat.rowSelection}
         pagination={{ defaultPageSize: 10, showSizeChanger: true, pageSizeOptions: [10, 30, 50, 100] }}
         scroll={{ x: 'max-content' }}
-        locale={{ emptyText: locTrangThai === 'PENDING' && oneOnOneTrainings.length > 0
+        locale={{ emptyText: locTrangThai === 'PENDING' && !thang && oneOnOneTrainings.length > 0
           ? <div style={{ padding: '24px 0', color: 'var(--text-secondary)' }}>
               Không có báo cáo nào chờ duyệt.
               <div style={{ marginTop: 8 }}><Button size="small" onClick={() => setLocTrangThai('ALL')}>Xem tất cả</Button></div>
