@@ -9,6 +9,7 @@ import {
 } from '@ant-design/icons';
 import { AppContext } from '../context/AppContext';
 import { doiKhoang } from '../utils/locBang';
+import dayjs from 'dayjs';
 import { rowClick } from '../utils/tableRow';
 import { scanPostContent } from '../utils/aiScanner';
 import { DaiSoLieu } from './ui/DaiSoLieu';
@@ -59,6 +60,8 @@ export const ManagePosts = () => {
   const [platformFilter, setPlatformFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [dateRange, setDateRange] = useState(null);
+  // Lọc theo tháng nộp (giờ máy người xem = giờ VN); để trống là mọi tháng
+  const [thang, setThang] = useState(null);
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [detailRecord, setDetailRecord] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -89,6 +92,7 @@ export const ManagePosts = () => {
       const itemDateStr = item.submittedAt.substring(0, 10);
       matchDate = itemDateStr >= dateRange[0] && itemDateStr <= dateRange[1];
     }
+    if (thang && !(item.submittedAt && dayjs(item.submittedAt).isSame(thang, 'month'))) matchDate = false;
     return matchName && matchStatus && matchPlatform && matchType && matchDept && matchDate;
   });
 
@@ -314,6 +318,7 @@ export const ManagePosts = () => {
             <Select value={platformFilter} onChange={setPlatformFilter} style={{ width: 130 }} options={[{ value: 'ALL', label: 'Tất cả nền tảng' }, ...LUA_CHON_NEN_TANG]} />
             <Select value={typeFilter} onChange={setTypeFilter} style={{ width: 160 }} options={[{ value: 'ALL', label: 'Tất cả phân loại' }, { value: 'VIDEO', label: CONTENT_TYPES.VIDEO }, { value: 'POST', label: CONTENT_TYPES.POST }]} />
             <Select value={statusFilter} onChange={setStatusFilter} style={{ width: 130 }} options={[{ value: 'ALL', label: 'Trạng thái' }, { value: 'PENDING', label: 'Chờ duyệt' }, { value: 'APPROVED', label: 'Đã duyệt' }, { value: 'REJECTED', label: 'Từ chối' }]} />
+            <DatePicker picker="month" value={thang} onChange={setThang} format="MM/YYYY" placeholder="Tất cả các tháng" allowClear style={{ width: 150 }} />
             <DatePicker.RangePicker placeholder={['Từ ngày', 'Đến ngày']} format="DD/MM/YYYY" onChange={(dates) => setDateRange(doiKhoang(dates))} style={{ width: 240 }} />
           </div>
           <Button type="primary" icon={<PlusOutlined />} style={{ backgroundColor: 'var(--primary-color)', borderColor: 'var(--primary-color)' }} onClick={openAdd}>Thêm Bài đăng</Button>

@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons';
 import { AppContext } from '../context/AppContext';
 import { doiKhoang } from '../utils/locBang';
+import dayjs from 'dayjs';
 import { rowClick } from '../utils/tableRow';
 import { DaiSoLieu } from './ui/DaiSoLieu';
 import { useHopLyDoTuChoi, DongLyDoTuChoi } from './ui/HopLyDoTuChoi';
@@ -28,6 +29,8 @@ export const ManageMeetings = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [dateRange, setDateRange] = useState(null);
+  // Lọc theo tháng nộp (giờ máy người xem = giờ VN); để trống là mọi tháng
+  const [thang, setThang] = useState(null);
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [detailRecord, setDetailRecord] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -62,6 +65,7 @@ export const ManageMeetings = () => {
       const itemDateStr = item.submittedAt.substring(0, 10);
       matchDate = itemDateStr >= dateRange[0] && itemDateStr <= dateRange[1];
     }
+    if (thang && !(item.submittedAt && dayjs(item.submittedAt).isSame(thang, 'month'))) matchDate = false;
     return matchName && matchStatus && matchDept && matchDate;
   });
 
@@ -254,6 +258,7 @@ export const ManageMeetings = () => {
             <Search placeholder="Tìm theo tên nhân sự hoặc khách hàng..." allowClear style={{ width: 260 }} onChange={e => setSearch(e.target.value)} prefix={<SearchOutlined style={{ color: 'var(--text-secondary)' }} />} />
             <Select value={deptFilter} onChange={setDeptFilter} style={{ width: 160 }} options={[{ value: 'ALL', label: 'Tất cả phòng ban' }, ...(departments || []).map(d => ({ value: d.id, label: d.name }))]} />
             <Select value={statusFilter} onChange={setStatusFilter} style={{ width: 140 }} options={[{ value: 'ALL', label: 'Tất cả trạng thái' }, { value: 'PENDING', label: 'Chờ duyệt' }, { value: 'APPROVED', label: 'Đã duyệt' }, { value: 'REJECTED', label: 'Đã từ chối' }, { value: 'TRUNG', label: `Nộp trùng (${idNopTrung.size})` }]} />
+            <DatePicker picker="month" value={thang} onChange={setThang} format="MM/YYYY" placeholder="Tất cả các tháng" allowClear style={{ width: 150 }} />
             <DatePicker.RangePicker placeholder={['Từ ngày', 'Đến ngày']} format="DD/MM/YYYY" onChange={(dates) => setDateRange(doiKhoang(dates))} style={{ width: 240 }} />
           </div>
           <Button type="primary" icon={<PlusOutlined />} style={{ backgroundColor: 'var(--primary-color)', borderColor: 'var(--primary-color)' }} onClick={openAdd}>Thêm Báo cáo</Button>
