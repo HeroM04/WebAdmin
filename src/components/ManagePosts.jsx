@@ -1,17 +1,16 @@
 import React, { useContext, useState } from 'react';
 import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
-import { Table, Button, Space, Avatar, Tag, Input, Select, Popconfirm, message, Row, Col, Drawer, Modal, Form, Progress, Divider, DatePicker } from 'antd';
+import { Table, Button, Space, Avatar, Tag, Input, Select, Popconfirm, message, Row, Col, Drawer, Modal, Form, Divider, DatePicker } from 'antd';
 import {
   SearchOutlined, CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined,
-  ClockCircleOutlined, ShareAltOutlined, ScanOutlined, PlusOutlined, EditOutlined,
-  EyeOutlined, FileImageOutlined, LinkOutlined, RobotOutlined,
+  ClockCircleOutlined, ShareAltOutlined, PlusOutlined, EditOutlined,
+  EyeOutlined, FileImageOutlined, LinkOutlined,
   VideoCameraOutlined, FileTextOutlined
 } from '@ant-design/icons';
 import { AppContext } from '../context/AppContext';
 import { doiKhoang } from '../utils/locBang';
 import dayjs from 'dayjs';
 import { rowClick } from '../utils/tableRow';
-import { scanPostContent } from '../utils/aiScanner';
 import { DaiSoLieu } from './ui/DaiSoLieu';
 import { useHopLyDoTuChoi, DongLyDoTuChoi } from './ui/HopLyDoTuChoi';
 import { useDuyetHangLoat } from './ui/DuyetHangLoat';
@@ -69,8 +68,6 @@ export const ManagePosts = () => {
   const [editingRecord, setEditingRecord] = useState(null);
   const [hoiLyDo, hopLyDo] = useHopLyDoTuChoi();
   const [previewImg, setPreviewImg] = useState(null);
-  const [detailAI, setDetailAI] = useState(null);
-  const [isAiLoading, setIsAiLoading] = useState(false);
   const [form] = Form.useForm();
 
   const getUserById = (id) => users.find(u => u.id === id);
@@ -105,20 +102,9 @@ export const ManagePosts = () => {
     rejected: posts.filter(p => p.status === 'REJECTED').length,
   };
 
-  const openDetail = async (record) => {
+  const openDetail = (record) => {
     setDetailRecord(record);
     setDrawerOpen(true);
-    setDetailAI(null);
-    setIsAiLoading(true);
-    try {
-      const result = await scanPostContent(record.caption, record.screenshotUrl);
-      setDetailAI(result);
-    } catch (e) {
-      console.error(e);
-      setDetailAI({ score: 0, suggestion: 'REVIEW', reason: 'Lỗi gọi AI.' });
-    } finally {
-      setIsAiLoading(false);
-    }
   };
 
   const openAdd = () => {
@@ -252,19 +238,6 @@ export const ManagePosts = () => {
       )
     },
     {
-      title: 'AI Scan',
-      key: 'ai',
-      width: 150,
-      render: (_, record) => {
-        return (
-          <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-            <RobotOutlined style={{ marginRight: 4 }} />
-            Mở chi tiết để quét
-          </div>
-        );
-      }
-    },
-    {
       title: 'Trạng thái',
       key: 'status',
       width: 130,
@@ -329,7 +302,6 @@ export const ManagePosts = () => {
         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', gap: 8 }}>
           <FileImageOutlined style={{ color: 'var(--primary-color)', fontSize: 16 }} />
           <h3 style={{ margin: 0, color: 'var(--text-primary)' }}>Danh sách Bài đăng Lan tỏa BĐS</h3>
-          <Tag color="blue" style={{ marginLeft: 8, fontSize: 11 }}><ScanOutlined /> AI Scanner</Tag>
         </div>
         {hangLoat.thanh}
         <Table dataSource={filtered} columns={columns} rowKey="id" size="small" rowSelection={hangLoat.rowSelection} onRow={rowClick(openDetail)} pagination={{ defaultPageSize: 15, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100] }} scroll={{ x: 800 }} style={{ padding: '8px' }} />
@@ -380,32 +352,6 @@ export const ManagePosts = () => {
                 <div className="premium-card" style={{ padding: 16 }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: 1, marginBottom: 10 }}>ẢNH CHỤP MÀN HÌNH</div>
                   <img src={anhXemLon(detailRecord.screenshotUrl)} alt="screenshot" style={{ width: '100%', borderRadius: 8, cursor: 'zoom-in', border: '1px solid var(--border-color)' }} onClick={() => setPreviewImg(detailRecord.screenshotUrl)} onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/400x300?text=L%E1%BB%97i+%E1%BA%A3nh'; }} />
-                </div>
-              )}
-
-              {/* AI Result */}
-              {isAiLoading ? (
-                <div className="premium-card" style={{ padding: 24, textAlign: 'center' }}>
-                  <div style={{ color: 'var(--primary-color)', marginBottom: 8 }}><RobotOutlined style={{ fontSize: 24 }} spin /></div>
-                  <div style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 600 }}>Gemini AI đang phân tích bài đăng...</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 6 }}>(Quá trình đọc chữ và hình ảnh thực tế có thể mất 5-10 giây)</div>
-                </div>
-              ) : detailAI && (
-                <div className="premium-card" style={{ padding: 16, background: detailAI.suggestion === 'RECOMMEND' ? 'rgba(16,185,129,0.06)' : 'rgba(239,68,68,0.06)', borderColor: detailAI.suggestion === 'RECOMMEND' ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                    <RobotOutlined style={{ color: detailAI.suggestion === 'RECOMMEND' ? 'var(--success-color)' : 'var(--danger-color)', fontSize: 18 }} />
-                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Kết quả Gemini AI (Thực tế)</div>
-                  </div>
-                  <Tag color={detailAI.suggestion === 'RECOMMEND' ? 'success' : 'error'} icon={detailAI.suggestion === 'RECOMMEND' ? <CheckCircleOutlined /> : <CloseCircleOutlined />} style={{ fontSize: 13, padding: '4px 12px', fontWeight: 700, marginBottom: 10, display: 'inline-flex' }}>
-                    {detailAI.suggestion === 'RECOMMEND' ? '✅ KHUYÊN DUYỆT' : '❌ CẦN XEM XÉT'}
-                  </Tag>
-                  <div style={{ marginBottom: 6 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 }}>
-                      <span>Điểm đánh giá truyền thông BĐS:</span><strong style={{ color: 'var(--text-primary)' }}>{detailAI.score}/100</strong>
-                    </div>
-                    <Progress percent={detailAI.score} strokeColor={detailAI.suggestion === 'RECOMMEND' ? '#10b981' : '#f87171'} railColor="var(--border-color)" size="small" showInfo={false} />
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontStyle: 'italic', background: 'rgba(255,255,255,0.5)', padding: 8, borderRadius: 6, marginTop: 8 }}>{detailAI.reason}</div>
                 </div>
               )}
 
