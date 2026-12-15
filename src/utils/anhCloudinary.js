@@ -11,6 +11,12 @@
  * cùng một ảnh thì web và app dùng chung bản đã tạo — mỗi biến đổi mới tốn
  * thêm credit. Đo trên ảnh thực chiến 4 MB: thu nhỏ 8 KB, xem lớn 239 KB.
  *
+ * 15/12/2026: mỗi bản Cloudinary tự thu nhỏ vẫn tốn 1 lượt biến đổi (~5.000
+ * lượt/tháng ≈ 5 credit). Ảnh tải lên từ nay máy chủ nén sẵn và tự làm kèm bản
+ * thu nhỏ 200×200: tên ảnh gốc có đuôi `_g`, bản thu nhỏ cùng tên đuôi `_t.jpg`.
+ * Những ảnh này lấy thẳng, không nhờ Cloudinary biến đổi nữa. Phải khớp với app
+ * (kpi_mobile core/utils/anh_cloudinary.dart) và máy chủ (CloudinaryService.DUOI_CO_THU_NHO).
+ *
  * Link không phải ảnh Cloudinary (S3, ảnh QR, blob: lúc chọn ảnh tải lên) giữ nguyên.
  */
 
@@ -32,5 +38,19 @@ const chen = (url, bienDoi) => {
   return `${url.slice(0, i + MOC.length)}${bienDoi}/${sau}`;
 };
 
-export const anhThuNho = (url) => chen(url, BIEN_DOI_THU_NHO);
-export const anhXemLon = (url) => chen(url, BIEN_DOI_XEM_LON);
+/** Ảnh gốc đã có bản thu nhỏ do máy chủ tự làm: `…/image/upload/v123/<tên>_g.<đuôi>`; link đã chèn biến đổi thì không tính. */
+const CO_THU_NHO_RIENG =
+  /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?![a-z]{1,3}_[^/]*\/)(?:v\d+\/)?([^?#]+)_g\.[A-Za-z0-9]+$/;
+
+export const anhThuNho = (url) => {
+  const m = typeof url === 'string' ? CO_THU_NHO_RIENG.exec(url) : null;
+  // Không biết số phiên bản của bản thu nhỏ: Cloudinary nhận "v1" cho mọi ảnh
+  if (m) return `${m[1]}v1/${m[2]}_t.jpg`;
+  return chen(url, BIEN_DOI_THU_NHO);
+};
+
+export const anhXemLon = (url) => {
+  // Ảnh gốc đã được máy chủ nén (JPEG ≤ 1920 px): xem thẳng, khỏi tốn lượt biến đổi
+  if (typeof url === 'string' && CO_THU_NHO_RIENG.test(url)) return url;
+  return chen(url, BIEN_DOI_XEM_LON);
+};
