@@ -1,16 +1,97 @@
-import React, { useContext, useEffect, useState } from 'react';
+import { useContext, useState } from 'react';
 import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
-import { List, Avatar, Button, Input, Space, Tag, Badge, notification, Select, Rate, Divider, DatePicker, Image } from 'antd';
+import { List, Avatar, Button, Input, Space, Tag, notification, message, Select, Rate, DatePicker, Image } from 'antd';
 import { 
-  MessageOutlined, SendOutlined, PlayCircleOutlined, PauseCircleOutlined,
+  MessageOutlined, SendOutlined,
   CheckCircleOutlined, ClockCircleOutlined, SmileOutlined, ToolOutlined,
-  BuildOutlined, DollarOutlined, ExclamationCircleOutlined, DeleteOutlined
+  BuildOutlined, DollarOutlined, ExclamationCircleOutlined, DeleteOutlined, LinkOutlined
 } from '@ant-design/icons';
 import { AppContext } from '../context/AppContext';
+import { apiClient } from '../utils/apiClient';
 import { khopTen, khopNgay, doiKhoang } from '../utils/locBang';
 import { DaiSoLieu } from './ui/DaiSoLieu';
 
-// Mock feedback bank removed
+// Khiếu nại gửi từ hộp chi tiết một bài trong app mang kèm loại + mã bài
+// (fb.mucLoai, fb.mucId) và máy chủ trả tóm tắt bài đó (fb.muc). Mỗi loại: đường
+// duyệt và nhóm dữ liệu cần tải lại sau khi duyệt.
+const DUYET_LAI = {
+  THUC_CHIEN: { duong: (id) => `/field-battle/${id}/approve`, nhom: 'meetings' },
+  BAI_DANG: { duong: (id) => `/social-posts/${id}/approve`, nhom: 'posts' },
+  DAO_TAO: { duong: (id) => `/training/1-on-1/${id}/approve`, nhom: 'oneOnOne' },
+  CHOT_CAN: { duong: (id) => `/deals/${id}/approve`, nhom: 'deals' },
+  CHAM_CONG: { duong: (id) => `/attendance/${id}/status?status=APPROVED`, nhom: 'attendance' },
+};
+
+const TRANG_THAI_BAI = {
+  APPROVED: { chu: 'Đã duyệt', mau: 'success' },
+  REJECTED: { chu: 'Từ chối', mau: 'error' },
+  PENDING: { chu: 'Chờ duyệt', mau: 'warning' },
+};
+
+const ngayGio = (iso) => {
+  const d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d)) return '';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())} ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+};
+
+/** Chấm công "chỉ tính công" (0 điểm / tính muộn): duyệt lại = bỏ chế độ đó. */
+const laChiTinhCong = (muc) => muc?.loai === 'CHAM_CONG' && !!muc?.chiTinhCong;
+
+/** Bài còn cần Nhân sự bấm duyệt lại (chưa được duyệt, hoặc chấm công đang chỉ tính công). */
+const canDuyetLai = (muc) => !!muc && (muc.trangThai !== 'APPROVED' || laChiTinhCong(muc));
+
+/** Thẻ bài được khiếu nại: ảnh, trạng thái, lý do từ chối, nội dung, link. */
+const TheBaiKhieuNai = ({ muc }) => {
+  const tt = TRANG_THAI_BAI[muc.trangThai] || TRANG_THAI_BAI.PENDING;
+  return (
+    <div style={{
+      display: 'flex', gap: 12, padding: '10px 12px', marginBottom: 10,
+      border: '1px solid var(--border-color)', borderRadius: 8, background: 'var(--bg-primary, #fff)',
+    }}>
+      {muc.anh && (
+        <Image
+          src={anhThuNho(muc.anh)}
+          preview={{ src: anhXemLon(muc.anh) }}
+          width={72} height={72}
+          style={{ objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border-color)', flexShrink: 0 }}
+          alt="Ảnh của bài"
+        />
+      )}
+      <div style={{ minWidth: 0, flex: 1, fontSize: 13, lineHeight: 1.5 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <strong style={{ color: '#14365c' }}>{muc.tenLoai} #{muc.id}</strong>
+          <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>gửi {ngayGio(muc.guiLuc)}</span>
+          <Tag color={tt.mau} style={{ margin: 0 }}>{tt.chu}</Tag>
+          {laChiTinhCong(muc) && (
+            <Tag color="orange" style={{ margin: 0 }}>
+              Chỉ tính công{muc.chiTinhCong === 'DI_MUON' ? ' (tính muộn)' : ' (0 điểm)'}
+            </Tag>
+          )}
+        </div>
+        {muc.thongTin && <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{muc.thongTin}</div>}
+        {muc.noiDung && (
+          <div style={{ color: 'var(--text-primary)', whiteSpace: 'pre-wrap', maxHeight: 66, overflow: 'hidden' }}>
+            {muc.noiDung}
+          </div>
+        )}
+        {muc.trangThai === 'REJECTED' && (
+          <div style={{ color: 'var(--danger-color, #dc2626)', fontSize: 12 }}>
+            Lý do từ chối: {muc.lyDoTuChoi || '(không ghi)'}
+          </div>
+        )}
+        {laChiTinhCong(muc) && muc.chiTinhCongLyDo && (
+          <div style={{ color: '#b45309', fontSize: 12 }}>Lý do chỉ tính công: {muc.chiTinhCongLyDo}</div>
+        )}
+        {muc.link && (
+          <a href={muc.link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, wordBreak: 'break-all' }}>
+            <LinkOutlined /> {muc.link}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+};
 
 const CATEGORY_CONFIG = {
   'Công cụ làm việc': { icon: <ToolOutlined />, color: 'blue' },
@@ -22,7 +103,8 @@ const CATEGORY_CONFIG = {
 };
 
 export const Feedback = () => {
-  const { feedbacks, addFeedback, replyToFeedback, deleteFeedback, currentUser } = useContext(AppContext);
+  const { feedbacks, replyToFeedback, deleteFeedback, currentUser, refresh } = useContext(AppContext);
+  const [dangDuyet, setDangDuyet] = useState(null);   // id góp ý đang bấm Duyệt lại
   const [replyInputs, setReplyInputs] = useState({});
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -36,6 +118,7 @@ export const Feedback = () => {
 
   // Stats
   const stats = {
+    canDuyet: feedbacks.filter(f => laChoXuLy(f) && canDuyetLai(f.muc)).length,
     total: feedbacks.length,
     pending: feedbacks.filter(laChoXuLy).length,
     resolved: feedbacks.filter(f => f.status === 'RESOLVED').length,
@@ -59,6 +142,38 @@ export const Feedback = () => {
     }
   };
 
+  /**
+   * Duyệt lại đúng bài được khiếu nại rồi đóng khiếu nại bằng lời trả lời (ô
+   * trả lời đang gõ, trống thì câu mặc định). Bài đã được duyệt từ trước (duyệt
+   * ở trang khác) thì chỉ đóng khiếu nại.
+   */
+  const duyetLai = async (fb) => {
+    const muc = fb.muc;
+    const cach = DUYET_LAI[muc?.loai];
+    if (!cach) return;
+    const go = (replyInputs[fb.id] || '').trim();
+    setDangDuyet(fb.id);
+    try {
+      let traLoi = go;
+      if (canDuyetLai(muc)) {
+        await apiClient.put(laChiTinhCong(muc)
+          ? `/attendance/${muc.id}/chi-tinh-cong?cheDo=BO`
+          : cach.duong(muc.id), {});
+        traLoi = traLoi || `Đã duyệt lại ${muc.tenLoai} gửi ${ngayGio(muc.guiLuc)}. Điểm đã được cộng.`;
+      } else {
+        traLoi = traLoi || `${muc.tenLoai} gửi ${ngayGio(muc.guiLuc)} đã được duyệt, điểm đã cộng.`;
+      }
+      await replyToFeedback(fb.id, traLoi, currentUser?.name);
+      setReplyInputs(prev => ({ ...prev, [fb.id]: '' }));
+      refresh?.(cach.nhom, 'kpi').catch?.(() => {});
+      notification.success({ message: canDuyetLai(muc) ? 'Đã duyệt lại bài và trả lời nhân sự' : 'Đã đóng khiếu nại', duration: 2 });
+    } catch (e) {
+      message.error(e.message || 'Không duyệt được bài này');
+    } finally {
+      setDangDuyet(null);
+    }
+  };
+
   const handleDelete = async (id) => {
     try {
       await deleteFeedback(id);
@@ -72,7 +187,9 @@ export const Feedback = () => {
   const filteredFeedbacks = feedbacks.filter(f => {
     const matchCategory = categoryFilter === 'ALL' || f.category === categoryFilter;
     const matchStatus = statusFilter === 'ALL'
-      || (statusFilter === 'PENDING' ? laChoXuLy(f) : f.status === statusFilter);
+      || (statusFilter === 'PENDING' ? laChoXuLy(f)
+        : statusFilter === 'CAN_DUYET' ? (laChoXuLy(f) && canDuyetLai(f.muc))
+        : f.status === statusFilter);
     return matchCategory && matchStatus
       && khopTen(search, f.senderFullName, f.senderName, f.content, f.message)
       && khopNgay(dateRange, f.createdAt);
@@ -94,6 +211,7 @@ export const Feedback = () => {
           <DaiSoLieu items={[
             { nhan: 'Tổng góp ý', giaTri: stats.total },
             { nhan: 'Chờ xử lý', giaTri: stats.pending, ton: 'cho' },
+            { nhan: 'Bài cần duyệt lại', giaTri: stats.canDuyet, ton: 'cho' },
             { nhan: 'Đã giải quyết', giaTri: stats.resolved, ton: 'dat' },
             { nhan: 'Mức hài lòng trung bình', giaTri: <>{stats.avgRating}<small>/ 5</small></> },
           ]} />
@@ -105,10 +223,11 @@ export const Feedback = () => {
                         onChange={e => setSearch(e.target.value)} />
           <DatePicker.RangePicker placeholder={['Gửi từ ngày', 'Đến ngày']} format="DD/MM/YYYY"
                                  onChange={(dates) => setDateRange(doiKhoang(dates))} style={{ width: 240 }} />
-          <Select value={statusFilter} onChange={setStatusFilter} style={{ width: 160 }}
+          <Select value={statusFilter} onChange={setStatusFilter} style={{ width: 180 }}
             options={[
               { value: 'ALL', label: 'Tất cả trạng thái' },
               { value: 'PENDING', label: '🟡 Chờ xử lý' },
+              { value: 'CAN_DUYET', label: 'Bài cần duyệt lại' },
               { value: 'RESOLVED', label: '🟢 Đã giải quyết' },
             ]} />
           <Select value={categoryFilter} onChange={setCategoryFilter} style={{ width: 180 }}
@@ -198,6 +317,17 @@ export const Feedback = () => {
                     "{fb.content || fb.message}"
                   </div>
 
+                  {/* Bài được khiếu nại (gửi từ hộp chi tiết bài trong app) */}
+                  {fb.mucLoai && (
+                    <div style={{ marginLeft: 58 }}>
+                      {fb.muc ? <TheBaiKhieuNai muc={fb.muc} /> : (
+                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10 }}>
+                          Bài được khiếu nại ({fb.mucLoai} #{fb.mucId}) không còn trên hệ thống.
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Ảnh đính kèm (link Cloudinary như các phần khác) — bấm để phóng to */}
                   {Array.isArray(fb.imageUrls) && fb.imageUrls.length > 0 && (
                     <div style={{ marginLeft: 58, marginBottom: 12 }}>
@@ -240,9 +370,24 @@ export const Feedback = () => {
                       )}
                     </div>
                   ) : (
-                    <div style={{ marginLeft: 58, display: 'flex', gap: 8 }}>
+                    <div style={{ marginLeft: 58, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {fb.muc && DUYET_LAI[fb.muc.loai] && (
+                        <Button
+                          size="small"
+                          type={canDuyetLai(fb.muc) ? 'primary' : 'default'}
+                          icon={<CheckCircleOutlined />}
+                          loading={dangDuyet === fb.id}
+                          onClick={() => duyetLai(fb)}
+                          style={canDuyetLai(fb.muc) ? { backgroundColor: '#14365c', borderColor: '#14365c' } : undefined}
+                          title={canDuyetLai(fb.muc)
+                            ? 'Duyệt bài này (cộng điểm) rồi gửi lời trả lời cho nhân sự. Ô bên cạnh trống thì gửi câu mặc định.'
+                            : 'Bài đã được duyệt — chỉ đóng khiếu nại và báo cho nhân sự.'}
+                        >
+                          {canDuyetLai(fb.muc) ? (laChiTinhCong(fb.muc) ? 'Bỏ chỉ tính công & trả lời' : 'Duyệt lại & trả lời') : 'Đóng khiếu nại'}
+                        </Button>
+                      )}
                       <Input
-                        placeholder="Nhập phản hồi cho nhân sự..."
+                        placeholder={fb.muc ? 'Lời trả lời (để trống thì gửi câu mặc định khi Duyệt lại)...' : 'Nhập phản hồi cho nhân sự...'}
                         size="small"
                         value={replyInputs[fb.id] || ''}
                         onChange={e => setReplyInputs(prev => ({ ...prev, [fb.id]: e.target.value }))}
