@@ -376,7 +376,14 @@ export const Feedback = () => {
                   </div>
 
                   {/* Bài được khiếu nại (gửi từ hộp chi tiết bài trong app) */}
-                  {fb.mucLoai && (
+                  {fb.mucLoai && !fb.mucId && (
+                    // Khiếu nại cũ chỉ xếp vào mục: nói về nhiều bài cùng lúc, hoặc về
+                    // ngày không có lượt chấm công nào nên không có bài để gắn
+                    <div style={{ marginLeft: 58, fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10 }}>
+                      Thuộc mục {tenMuc(fb.mucLoai)}, không gắn bài cụ thể (khiếu nại nhiều bài một lúc, hoặc ngày không có lượt chấm công).
+                    </div>
+                  )}
+                  {fb.mucLoai && fb.mucId && (
                     <div style={{ marginLeft: 58 }}>
                       {fb.muc ? <TheBaiKhieuNai muc={fb.muc} /> : (
                         <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10 }}>
