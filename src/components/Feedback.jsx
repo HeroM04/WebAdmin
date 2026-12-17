@@ -1,4 +1,5 @@
 import { useContext, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
 import { List, Avatar, Button, Input, Space, Tag, notification, message, Select, Rate, DatePicker, Image } from 'antd';
 import { 
@@ -75,6 +76,9 @@ const nhanNut = (muc) => {
 const traLoiMacDinh = (muc) => {
   const bai = `${muc.tenLoai}${muc.loai === 'DAO_TAO_NHOM' && muc.noiDung ? ` "${muc.noiDung}"` : ''} ${ngayGio(muc.guiLuc)}`;
   if (!canDuyetLai(muc)) {
+    // Chấm công đã duyệt bị khiếu nại vì giờ sai / tính muộn / thiếu lượt ra:
+    // sửa ở trang Chấm công, câu mặc định không nói "điểm đã cộng"
+    if (muc.loai === 'CHAM_CONG') return `Nhân sự đã xem lại ${bai}.`;
     if (muc.loai !== 'DAO_TAO_NHOM') return `${bai} đã được duyệt, điểm đã cộng.`;
     return muc.daDu ? `Bạn đã có tên điểm danh ở buổi ${bai}.` : `Buổi ${bai} đã bị hủy nên không điểm danh.`;
   }
@@ -129,6 +133,12 @@ const TheBaiKhieuNai = ({ muc }) => {
         )}
         {laChiTinhCong(muc) && muc.chiTinhCongLyDo && (
           <div style={{ color: '#b45309', fontSize: 12 }}>Lý do chỉ tính công: {muc.chiTinhCongLyDo}</div>
+        )}
+        {muc.loai === 'CHAM_CONG' && muc.trangThai === 'APPROVED' && !laChiTinhCong(muc) && (
+          <div style={{ color: 'var(--text-secondary)', fontSize: 12 }}>
+            Giờ sai, bị tính muộn hay thiếu lượt ra: sửa giờ hoặc thêm chấm công tay ở trang{' '}
+            <Link to="/admin/cham-cong">Chấm công</Link>, rồi trả lời nhân sự.
+          </div>
         )}
         {muc.link && (
           <a href={muc.link} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, wordBreak: 'break-all' }}>
