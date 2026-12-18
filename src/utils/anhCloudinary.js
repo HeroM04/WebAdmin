@@ -42,10 +42,19 @@ const chen = (url, bienDoi) => {
 const CO_THU_NHO_RIENG =
   /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?![a-z]{1,3}_[^/]*\/)(?:v\d+\/)?([^?#]+)_g\.[A-Za-z0-9]+$/;
 
+/**
+ * 18/12/2026: ảnh mới lưu trên Cloudflare R2 (máy chủ KhoAnhR2), link dạng
+ * `https://<tên miền R2>/kpi-system/<tên>_g.<đuôi>`, bản thu nhỏ `<tên>_t.jpg` cạnh bên.
+ * R2 không biến đổi ảnh được: xem lớn thì lấy thẳng ảnh gốc (đã nén ≤ 1920 px).
+ */
+const R2_CO_THU_NHO = /^(https:\/\/(?!res\.cloudinary\.com\/)[^/?#]+\/kpi-system\/[^?#/]+)_g\.[A-Za-z0-9]+$/;
+
 export const anhThuNho = (url) => {
   const m = typeof url === 'string' ? CO_THU_NHO_RIENG.exec(url) : null;
   // Không biết số phiên bản của bản thu nhỏ: Cloudinary nhận "v1" cho mọi ảnh
   if (m) return `${m[1]}v1/${m[2]}_t.jpg`;
+  const r2 = typeof url === 'string' ? R2_CO_THU_NHO.exec(url) : null;
+  if (r2) return `${r2[1]}_t.jpg`;
   return chen(url, BIEN_DOI_THU_NHO);
 };
 

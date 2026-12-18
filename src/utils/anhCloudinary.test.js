@@ -31,6 +31,17 @@ describe('ảnh Cloudinary vừa đủ hiển thị', () => {
     expect(anhThuNho(daBienDoi)).toBe(daBienDoi);
   });
 
+  // 18/12/2026: ảnh mới lưu trên Cloudflare R2 — giống app (anh_cloudinary.dart)
+  it('ảnh R2 đuôi _g → ô nhỏ lấy bản _t.jpg cạnh bên, xem lớn bằng ảnh gốc', () => {
+    const r2 = 'https://anh.trilongland.vn/kpi-system/0f1e2d3c-aaaa-3bbb-8ccc-123456789abc_g.jpg';
+    expect(anhThuNho(r2)).toBe('https://anh.trilongland.vn/kpi-system/0f1e2d3c-aaaa-3bbb-8ccc-123456789abc_t.jpg');
+    expect(anhXemLon(r2)).toBe(r2);
+    expect(anhThuNho('https://pub-abc.r2.dev/kpi-system/ab_g.png')).toBe('https://pub-abc.r2.dev/kpi-system/ab_t.jpg');
+    // Ảnh R2 không có bản thu nhỏ (HEIC…) hay ngoài thư mục kpi-system → giữ nguyên
+    expect(anhThuNho('https://anh.trilongland.vn/kpi-system/ab.heic')).toBe('https://anh.trilongland.vn/kpi-system/ab.heic');
+    expect(anhThuNho('https://anh.trilongland.vn/khac/ab_g.jpg')).toBe('https://anh.trilongland.vn/khac/ab_g.jpg');
+  });
+
   it('không phải ảnh Cloudinary, rỗng, chưa có → giữ nguyên', () => {
     const s3 = 'https://kpi.s3.ap-southeast-1.amazonaws.com/a.png?X-Amz-Signature=x';
     expect(anhThuNho(s3)).toBe(s3);
