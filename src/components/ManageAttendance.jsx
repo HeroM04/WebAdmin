@@ -159,6 +159,35 @@ const AttendanceLogs = () => {
   const [dangLuu, setDangLuu] = useState(false);
 
   /*
+   * Cảnh báo (không chặn) khi ngày đang chọn đã có lượt chấm công: chọn nhầm ngày
+   * là thêm trùng vào hôm đó. Ví dụ 18/12: định thêm cho tháng 11 mà để nguyên ngày
+   * hôm nay, ra một lượt vào 08:35 chồng lên lượt app 08:39.
+   */
+  const nguoiThem = Form.useWatch('userId', form);
+  const ngayThem = Form.useWatch('ngay', form);
+  const [luotCoSan, setLuotCoSan] = useState([]);
+  const khoaXem = modalOpen && !editingRecord && nguoiThem && ngayThem
+    ? `${nguoiThem}|${ngayThem.format('YYYY-MM-DD')}` : null;
+  useEffect(() => {
+    if (!khoaXem) return undefined;
+    let huy = false;
+    const [ai, d] = khoaXem.split('|');
+    apiClient.getRaw(`/attendance?userId=${ai}&from=${d}&to=${d}&size=50`)
+      .then((res) => {
+        if (huy) return;
+        const ds = Array.isArray(res?.data) ? res.data : [];
+        setLuotCoSan(ds.filter((l) => String(l.userId) === ai && l.status !== 'REJECTED' && l.checkinTime)
+          .sort((a, b) => dayjs(a.checkinTime).valueOf() - dayjs(b.checkinTime).valueOf())
+          .map((l) => ({ ...l, khoa: khoaXem })));
+      })
+      .catch(() => { if (!huy) setLuotCoSan([]); });
+    return () => { huy = true; };
+  }, [khoaXem]);
+  // Chỉ hiện kết quả của đúng người + ngày đang chọn (đổi lựa chọn thì danh sách cũ tự ẩn)
+  const luotTrungNgay = khoaXem ? luotCoSan.filter((l) => l.khoa === khoaXem) : [];
+  const coVaoCoSan = luotTrungNgay.some((l) => l.actionType !== 'CHECK_OUT');
+
+  /*
    * Thêm chấm công tay: Admin chọn người, NGÀY, GIỜ VÀO và / hoặc GIỜ RA.
    * Trước đây form này gửi lên /attendance/checkin — tức chấm công cho chính
    * tài khoản Admin, đúng giờ bấm nút, kèm tọa độ và ảnh mẫu, lỗi thì vẫn báo
@@ -997,6 +1026,31 @@ const AttendanceLogs = () => {
             <Form.Item name="ghiChu" label="Lý do thêm tay" rules={[{ required: true, whitespace: true, message: 'Nhập lý do' }]}>
               <Input.TextArea rows={2} maxLength={300} placeholder="Ví dụ: Quên chấm công, điện thoại hỏng, mất mạng…" />
             </Form.Item>
+            {luotTrungNgay.length > 0 && (
+              <Alert
+                type="warning"
+                showIcon
+                style={{ marginBottom: 12 }}
+                message={`Ngày ${ngayThem?.format('DD/MM/YYYY')} người này đã có ${luotTrungNgay.length} lượt chấm công. Kiểm tra lại có chọn nhầm ngày không.`}
+                description={(
+                  <div style={{ fontSize: 12 }}>
+                    {luotTrungNgay.map((l) => (
+                      <div key={l.id}>
+                        {l.actionType === 'CHECK_OUT' ? 'Ra' : 'Vào'} {dayjs(l.checkinTime).format('HH:mm')}
+                        {' · '}{l.status === 'APPROVED' ? 'đã duyệt' : 'chờ duyệt'}
+                        {l.checkinType === 'MANUAL' ? ' · Admin thêm tay' : ''}
+                      </div>
+                    ))}
+                    {coVaoCoSan && (
+                      <div style={{ marginTop: 6 }}>
+                        Vẫn thêm được. Lượt vào thêm tay sớm hơn lượt vào đã duyệt chỉ ghi công, không tính điểm lần nữa.
+                        Muốn đổi giờ hay điểm của lượt đang có thì bấm Sửa ở dòng ngày đó.
+                      </div>
+                    )}
+                  </div>
+                )}
+              />
+            )}
             <Alert
               type="info"
               showIcon

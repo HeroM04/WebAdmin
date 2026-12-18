@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Table, Button, Space, Tag, Select, message, Row, Col, Modal, Input, Popconfirm, Empty, DatePicker, Tabs, Tooltip } from 'antd';
+import { Table, Button, Space, Tag, Select, message, Row, Col, Modal, Input, Popconfirm, Empty, DatePicker, Tabs, Tooltip, Checkbox } from 'antd';
 import {
   CheckCircleOutlined, CloseCircleOutlined, ClockCircleOutlined,
   ReloadOutlined, CalendarOutlined, ExclamationCircleOutlined, TeamOutlined, FileTextOutlined
@@ -48,7 +48,10 @@ const VAI_TRO = { SALE: 'Chuyên viên', TRUONG_PHONG: 'Trưởng phòng', VAN_P
    xin từ hôm trước ngày nghỉ hoặc nghỉ thứ Bảy thì không trừ, gửi ngay trong ngày nghỉ thì −10đ.
    `xinTruoc` do máy chủ tính theo giờ VN; máy chủ cũ chưa có cờ này thì không đoán. */
 const laThuBay = (d) => dayjs(d).day() === 6;
-const duyetKhongTru = (r) => r.xinTruoc === true || laThuBay(r.leaveDate);
+const duyetKhongTru = (r) => r.xinTruoc === true || r.mienTru === true || laThuBay(r.leaveDate);
+/* Đơn gửi trong ngày nghỉ, duyệt sẽ trừ −10đ: Admin được tích "đã xin trước" nếu người đó
+   đã báo trưởng phòng từ hôm trước mà quên gửi đơn trên app (máy chủ: approve mienTru). */
+const coTheMienTru = (r) => r.xinTruoc === false && !duyetKhongTru(r);
 
 /* ───────────────────────── Tab 1: Đơn xin vắng ───────────────────────── */
 const TabDonXinVang = ({ onDaXuLy }) => {
@@ -61,8 +64,10 @@ const TabDonXinVang = ({ onDaXuLy }) => {
   const [search, setSearch] = useState('');
   const [timTre, setTimTre] = useState('');
   const [dateRange, setDateRange] = useState(null);   // [từ, đến] yyyy-mm-dd, theo NGÀY VẮNG
-  const [noteModal, setNoteModal] = useState(null);   // { record, action }
+  const [noteModal, setNoteModal] = useState(null);   // { record, action: approve | reject | mien-tru }
   const [note, setNote] = useState('');
+  const [mienTru, setMienTru] = useState(false);
+  const moHop = (record, action, ghiChu = '') => { setNoteModal({ record, action }); setNote(ghiChu); setMienTru(false); };
 
   // Gõ tìm liên tục thì chờ ngừng gõ rồi mới hỏi máy chủ
   useEffect(() => { const t = setTimeout(() => setTimTre(search), 350); return () => clearTimeout(t); }, [search]);
@@ -89,16 +94,27 @@ const TabDonXinVang = ({ onDaXuLy }) => {
 
   useEffect(() => { load(); }, [load]);
 
-  const doReview = async (record, action, reviewNote) => {
+  const doReview = async (record, action, reviewNote, coMienTru = false) => {
+    const ghiChu = String(reviewNote || '').trim();
     // Từ chối bắt buộc có lý do — nhân sự xem trong Lịch sử trên app
-    if (action === 'reject' && !String(reviewNote || '').trim()) {
+    if (action === 'reject' && !ghiChu) {
       message.error('Nhập lý do từ chối để nhân sự biết vì sao bị từ chối.');
       return;
     }
+    if ((action === 'mien-tru' || coMienTru) && !ghiChu) {
+      message.error('Ghi rõ nhân sự đã xin trước với ai, lúc nào.');
+      return;
+    }
     try {
-      await apiClient.put(`/leave-requests/${record.id}/${action}`, { note: reviewNote || null });
+      if (action === 'mien-tru') {
+        await apiClient.put(`/leave-requests/${record.id}/mien-tru`, { lyDo: ghiChu });
+      } else {
+        await apiClient.put(`/leave-requests/${record.id}/${action}`,
+          action === 'approve' ? { note: ghiChu || null, mienTru: coMienTru } : { note: ghiChu || null });
+      }
       message.success(action === 'reject' ? 'Đã từ chối đơn xin vắng.'
-        : duyetKhongTru(record) ? 'Đã duyệt vắng có phép, không trừ điểm.' : 'Đã duyệt vắng có phép (−10đ KPI).');
+        : action === 'mien-tru' ? 'Đã miễn trừ, hoàn lại điểm đã trừ cho nhân sự.'
+        : coMienTru || duyetKhongTru(record) ? 'Đã duyệt vắng có phép, không trừ điểm.' : 'Đã duyệt vắng có phép (−10đ KPI).');
       setNoteModal(null);
       setNote('');
       load();
@@ -127,7 +143,12 @@ const TabDonXinVang = ({ onDaXuLy }) => {
           <span style={{ fontSize: 12 }}>{fmtDateTime(t)}</span>
           {/* Xin trước = nghỉ có kế hoạch, duyệt không trừ điểm; gửi ngay trong ngày nghỉ thì −10đ */}
           {r.xinTruoc === true && <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>Xin trước ngày nghỉ</div>}
-          {r.xinTruoc === false && <div style={{ fontSize: 11, color: '#b45309', marginTop: 2 }}>Xin trong ngày nghỉ</div>}
+          {r.xinTruoc === false && !r.mienTru && <div style={{ fontSize: 11, color: '#b45309', marginTop: 2 }}>Xin trong ngày nghỉ</div>}
+          {r.xinTruoc === false && r.mienTru && (
+            <Tooltip title={r.mienTruLyDo}>
+              <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>Gửi trong ngày · Admin xác nhận đã xin trước</div>
+            </Tooltip>
+          )}
         </div>
       )
     },
@@ -152,9 +173,15 @@ const TabDonXinVang = ({ onDaXuLy }) => {
           return (
             <Space size={4}>
               <Button size="small" danger ghost icon={<CloseCircleOutlined />}
-                      onClick={() => { setNoteModal({ record: r, action: 'reject' }); setNote(''); }}>Từ chối</Button>
+                      onClick={() => moHop(r, 'reject')}>Từ chối</Button>
+              {coTheMienTru(r) ? (
+                /* Gửi trong ngày: mở hộp để Admin tích "đã xin trước" nếu đúng vậy */
+                <Button size="small" type="primary" icon={<CheckCircleOutlined />} onClick={() => moHop(r, 'approve')}
+                        style={{ backgroundColor: 'var(--primary-color)', borderColor: 'var(--primary-color)' }}>Duyệt</Button>
+              ) : (
               <Popconfirm title="Duyệt vắng có phép?"
                           description={r.xinTruoc === true ? 'Đơn xin trước ngày nghỉ — không trừ điểm KPI.'
+                            : r.mienTru ? 'Admin đã xác nhận xin trước — không trừ điểm KPI.'
                             : laThuBay(r.leaveDate) ? 'Nghỉ thứ Bảy — không trừ điểm KPI.'
                             : r.xinTruoc === false ? 'Đơn gửi trong ngày nghỉ — trừ 10đ KPI.'
                             : 'Ngày này được tính là vắng có phép.'}
@@ -162,14 +189,21 @@ const TabDonXinVang = ({ onDaXuLy }) => {
                 <Button size="small" type="primary" icon={<CheckCircleOutlined />}
                         style={{ backgroundColor: 'var(--primary-color)', borderColor: 'var(--primary-color)' }}>Duyệt</Button>
               </Popconfirm>
+              )}
             </Space>
           );
         }
         const opposite = r.status === 'APPROVED' ? 'reject' : 'approve';
         return (
-          <Button size="small" type="link" onClick={() => { setNoteModal({ record: r, action: opposite }); setNote(r.reviewNote || ''); }}>
-            {opposite === 'approve' ? 'Duyệt lại' : 'Thu hồi duyệt'}
-          </Button>
+          <Space size={0} direction="vertical" align="start">
+            {/* Đã trừ −10 vì gửi trong ngày, nhân sự phản ánh đã xin trước: hoàn điểm, không cần thu hồi duyệt */}
+            {r.status === 'APPROVED' && r.kpiPoints < 0 && (
+              <Button size="small" type="link" onClick={() => moHop(r, 'mien-tru')}>Miễn trừ điểm</Button>
+            )}
+            <Button size="small" type="link" onClick={() => moHop(r, opposite, r.reviewNote || '')}>
+              {opposite === 'approve' ? 'Duyệt lại' : 'Thu hồi duyệt'}
+            </Button>
+          </Space>
         );
       }
     }
@@ -206,13 +240,14 @@ const TabDonXinVang = ({ onDaXuLy }) => {
       />
 
       <Modal
-        title={noteModal?.action === 'approve' ? 'Duyệt đơn xin vắng' : 'Từ chối đơn xin vắng'}
+        title={noteModal?.action === 'approve' ? 'Duyệt đơn xin vắng'
+          : noteModal?.action === 'mien-tru' ? 'Miễn trừ điểm đơn nghỉ' : 'Từ chối đơn xin vắng'}
         open={!!noteModal}
-        onOk={() => doReview(noteModal.record, noteModal.action, note)}
-        onCancel={() => { setNoteModal(null); setNote(''); }}
-        okText={noteModal?.action === 'approve' ? 'Duyệt' : 'Từ chối'} cancelText="Hủy"
-        okButtonProps={noteModal?.action === 'approve'
-          ? { style: { backgroundColor: 'var(--primary-color)', borderColor: 'var(--primary-color)' } } : { danger: true }}
+        onOk={() => doReview(noteModal.record, noteModal.action, note, noteModal.action === 'approve' && mienTru)}
+        onCancel={() => { setNoteModal(null); setNote(''); setMienTru(false); }}
+        okText={noteModal?.action === 'approve' ? 'Duyệt' : noteModal?.action === 'mien-tru' ? 'Miễn trừ, hoàn điểm' : 'Từ chối'} cancelText="Hủy"
+        okButtonProps={noteModal?.action === 'reject'
+          ? { danger: true } : { style: { backgroundColor: 'var(--primary-color)', borderColor: 'var(--primary-color)' } }}
       >
         {noteModal && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
@@ -220,8 +255,26 @@ const TabDonXinVang = ({ onDaXuLy }) => {
             <div style={{ padding: '10px 14px', background: 'var(--bg-secondary)', borderRadius: 8, borderLeft: '3px solid var(--primary-color)', fontSize: 13 }}>
               {noteModal.record.reason}
             </div>
-            <Input.TextArea rows={3} maxLength={500} showCount value={note} onChange={e => setNote(e.target.value)}
-                            placeholder={noteModal.action === 'approve'
+            {noteModal.action === 'approve' && coTheMienTru(noteModal.record) && (
+              <div style={{ fontSize: 13 }}>
+                <div style={{ color: '#b45309', marginBottom: 6 }}>
+                  Đơn gửi lúc {fmtDateTime(noteModal.record.submittedAt)}, trong ngày nghỉ: duyệt sẽ trừ 10đ.
+                </div>
+                <Checkbox checked={mienTru} onChange={e => setMienTru(e.target.checked)}>
+                  Nhân sự đã xin trước (báo trưởng phòng / quản lý), chỉ quên gửi đơn trên app: không trừ điểm
+                </Checkbox>
+              </div>
+            )}
+            {noteModal.action === 'mien-tru' && (
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                Đơn này đã trừ {Math.abs(noteModal.record.kpiPoints)}đ vì gửi trong ngày nghỉ. Nhân sự đã xin trước thì
+                hoàn lại đúng số điểm đã trừ; sau này thu hồi rồi duyệt lại cũng không bị trừ nữa.
+              </div>
+            )}
+            <Input.TextArea rows={3} maxLength={noteModal.action === 'reject' ? 500 : 300} showCount value={note} onChange={e => setNote(e.target.value)}
+                            placeholder={noteModal.action === 'mien-tru' || (noteModal.action === 'approve' && mienTru)
+                              ? 'Đã xin trước với ai, lúc nào (bắt buộc). Ví dụ: nhắn trưởng phòng tối 05/11'
+                              : noteModal.action === 'approve'
                               ? 'Ghi chú của Admin (tùy chọn)'
                               : 'Lý do từ chối (bắt buộc) — nhân sự thấy trên app'} />
           </div>
