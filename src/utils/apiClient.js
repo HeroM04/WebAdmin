@@ -107,6 +107,12 @@ export const apiClient = {
     return handleResponse(response);
   },
 
+  /** Gửi FormData dựng sẵn (nhiều trường, nhiều ảnh). Không đặt Content-Type: trình duyệt tự ghi boundary. */
+  postForm: async (endpoint, formData) => {
+    const response = await fetchCoToken(`${BASE_URL}${endpoint}`, { method: 'POST', body: formData });
+    return handleResponse(response);
+  },
+
   put: async (endpoint, body) => {
     const response = await fetchCoToken(`${BASE_URL}${endpoint}`, {
       method: 'PUT',

@@ -1,11 +1,12 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { anhThuNho, anhXemLon } from '../utils/anhCloudinary';
 import { List, Avatar, Button, Input, Space, Tag, notification, message, Select, Rate, DatePicker, Image } from 'antd';
 import { 
   MessageOutlined, SendOutlined,
   CheckCircleOutlined, ClockCircleOutlined, SmileOutlined, ToolOutlined,
-  BuildOutlined, DollarOutlined, ExclamationCircleOutlined, DeleteOutlined, LinkOutlined
+  BuildOutlined, DollarOutlined, ExclamationCircleOutlined, DeleteOutlined, LinkOutlined,
+  PaperClipOutlined, CloseOutlined
 } from '@ant-design/icons';
 import { AppContext } from '../context/AppContext';
 import { apiClient } from '../utils/apiClient';
@@ -159,11 +160,48 @@ const CATEGORY_CONFIG = {
   'Khác': { icon: <ExclamationCircleOutlined />, color: 'default' },
 };
 
+/** Số ảnh tối đa Admin gửi kèm một lời trả lời (máy chủ cũng chặn ở 5). */
+const TOI_DA_ANH_TRA_LOI = 5;
+
+const ANH_LOI = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72'><rect width='72' height='72' fill='%23e5e7eb'/><text x='36' y='40' font-size='10' text-anchor='middle' fill='%236b7280'>Lỗi ảnh</text></svg>";
+
+/** Ảnh vừa chọn, chưa gửi: xem trước ngay trên máy, bấm × để bỏ. */
+const AnhDaChon = ({ file, onBo }) => {
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    const doc = new FileReader();
+    let conDung = true;
+    doc.onload = () => { if (conDung) setSrc(doc.result); };
+    doc.readAsDataURL(file);
+    return () => { conDung = false; };
+  }, [file]);
+  return (
+    <div style={{ position: 'relative', width: 52, height: 52 }}>
+      {src && (
+        <img src={src} alt={file.name}
+          style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border-color)' }} />
+      )}
+      <button type="button" onClick={onBo} title="Bỏ ảnh này" aria-label="Bỏ ảnh này"
+        style={{
+          position: 'absolute', top: -6, right: -6, width: 18, height: 18, padding: 0,
+          borderRadius: '50%', border: '1px solid var(--border-color)', background: '#fff',
+          cursor: 'pointer', fontSize: 9, lineHeight: '16px', color: 'var(--text-secondary)'
+        }}>
+        <CloseOutlined />
+      </button>
+    </div>
+  );
+};
+
+const laAnh = (f) => f && typeof f.type === 'string' && f.type.startsWith('image/');
+
 export const Feedback = () => {
   const { feedbacks, replyToFeedback, deleteFeedback, currentUser, refresh } = useContext(AppContext);
   const [dangDuyet, setDangDuyet] = useState(null);   // id góp ý đang bấm Duyệt lại
   const [mucFilter, setMucFilter] = useState('ALL');   // chấm công / thực chiến / đào tạo… / chưa gắn bài
   const [replyInputs, setReplyInputs] = useState({});
+  const [replyFiles, setReplyFiles] = useState({});    // ảnh Admin chọn / dán để gửi kèm, theo id góp ý
+  const [dangGui, setDangGui] = useState(null);         // id góp ý đang gửi trả lời (đưa ảnh lên mất vài giây)
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -185,18 +223,40 @@ export const Feedback = () => {
       : '0.0'
   };
 
-  const handleReply = async (id) => {
-    const replyText = replyInputs[id];
-    if (!replyText || !replyText.trim()) {
-      message.error('Vui lòng nhập nội dung phản hồi!');
+  const anhCua = (id) => replyFiles[id] || [];
+
+  /** Thêm ảnh từ nút đính kèm hoặc dán (Ctrl+V); quá 5 ảnh thì bỏ phần dư và báo. */
+  const themAnh = (id, files) => {
+    const anh = Array.from(files || []).filter(laAnh);
+    if (anh.length === 0) {
+      if (files && files.length) message.warning('Chỉ đính kèm được file ảnh.');
       return;
     }
+    const con = TOI_DA_ANH_TRA_LOI - anhCua(id).length;
+    if (anh.length > con) message.warning(`Tối đa ${TOI_DA_ANH_TRA_LOI} ảnh cho một lời trả lời.`);
+    if (con <= 0) return;
+    setReplyFiles(prev => ({ ...prev, [id]: [...(prev[id] || []), ...anh.slice(0, con)] }));
+  };
+
+  const boAnh = (id, i) => setReplyFiles(prev => ({ ...prev, [id]: (prev[id] || []).filter((_, j) => j !== i) }));
+
+  const handleReply = async (id) => {
+    const replyText = (replyInputs[id] || '').trim();
+    const anh = anhCua(id);
+    if (!replyText && anh.length === 0) {
+      message.error('Vui lòng nhập nội dung phản hồi hoặc đính kèm ảnh!');
+      return;
+    }
+    setDangGui(id);
     try {
-      await replyToFeedback(id, replyText, currentUser.name);
+      await replyToFeedback(id, replyText, currentUser.name, anh);
       setReplyInputs(prev => ({ ...prev, [id]: '' }));
-      notification.success({ message: 'Đã phản hồi góp ý nhân sự!', duration: 2 });
+      setReplyFiles(prev => ({ ...prev, [id]: [] }));
+      notification.success({ message: anh.length ? `Đã phản hồi kèm ${anh.length} ảnh!` : 'Đã phản hồi góp ý nhân sự!', duration: 2 });
     } catch (e) {
       message.error(e.message || 'Lỗi hệ thống');
+    } finally {
+      setDangGui(null);
     }
   };
 
@@ -214,8 +274,9 @@ export const Feedback = () => {
     try {
       const traLoi = go || traLoiMacDinh(muc);
       if (canDuyetLai(muc)) await cach.duyet(muc, fb);
-      await replyToFeedback(fb.id, traLoi, currentUser?.name);
+      await replyToFeedback(fb.id, traLoi, currentUser?.name, anhCua(fb.id));
       setReplyInputs(prev => ({ ...prev, [fb.id]: '' }));
+      setReplyFiles(prev => ({ ...prev, [fb.id]: [] }));
       refresh?.(cach.nhom, 'kpi').catch?.(() => {});
       notification.success({ message: canDuyetLai(muc) ? 'Đã duyệt lại bài và trả lời nhân sự' : 'Đã đóng khiếu nại', duration: 2 });
     } catch (e) {
@@ -417,7 +478,7 @@ export const Feedback = () => {
                               height={72}
                               style={{ objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border-color)' }}
                               alt={`Ảnh đính kèm ${i + 1}`}
-                              fallback="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72'><rect width='72' height='72' fill='%23e5e7eb'/><text x='36' y='40' font-size='10' text-anchor='middle' fill='%236b7280'>Lỗi ảnh</text></svg>"
+                              fallback={ANH_LOI}
                             />
                           ))}
                         </Space>
@@ -438,6 +499,26 @@ export const Feedback = () => {
                         Phản hồi từ {fb.resolvedByFullName || fb.resolvedBy || 'Admin'}:
                       </div>
                       <div style={{ color: 'var(--text-primary)' }}>{fb.adminReply}</div>
+                      {Array.isArray(fb.replyImageUrls) && fb.replyImageUrls.length > 0 && (
+                        <div style={{ marginTop: 8 }}>
+                          <Image.PreviewGroup>
+                            <Space size={8} wrap>
+                              {fb.replyImageUrls.map((url, i) => (
+                                <Image
+                                  key={i}
+                                  src={anhThuNho(url)}
+                                  preview={{ src: anhXemLon(url) }}
+                                  width={64}
+                                  height={64}
+                                  style={{ objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border-color)' }}
+                                  alt={`Ảnh trả lời ${i + 1}`}
+                                  fallback={ANH_LOI}
+                                />
+                              ))}
+                            </Space>
+                          </Image.PreviewGroup>
+                        </div>
+                      )}
                       {fb.resolvedAt && (
                         <div style={{ fontSize: 10, color: 'var(--text-secondary)', marginTop: 4 }}>
                           {new Date(fb.resolvedAt).toLocaleString('vi-VN')}
@@ -445,7 +526,8 @@ export const Feedback = () => {
                       )}
                     </div>
                   ) : (
-                    <div style={{ marginLeft: 58, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <div style={{ marginLeft: 58 }}>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       {fb.muc && DUYET_LAI[fb.muc.loai] && (
                         <Button
                           size="small"
@@ -462,20 +544,51 @@ export const Feedback = () => {
                         </Button>
                       )}
                       <Input
-                        placeholder={fb.muc ? 'Lời trả lời (để trống thì gửi câu mặc định khi Duyệt lại)...' : 'Nhập phản hồi cho nhân sự...'}
+                        placeholder={fb.muc ? 'Lời trả lời (để trống thì gửi câu mặc định khi Duyệt lại)...' : 'Nhập phản hồi cho nhân sự (dán ảnh bằng Ctrl+V được)...'}
                         size="small"
                         value={replyInputs[fb.id] || ''}
                         onChange={e => setReplyInputs(prev => ({ ...prev, [fb.id]: e.target.value }))}
                         onPressEnter={() => handleReply(fb.id)}
+                        onPaste={e => {
+                          const anh = Array.from(e.clipboardData?.files || []).filter(laAnh);
+                          if (anh.length) { e.preventDefault(); themAnh(fb.id, anh); }
+                        }}
                         style={{ fontSize: '12px', flex: 1 }}
                       />
+                      <input
+                        id={`tl-anh-${fb.id}`}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        hidden
+                        onChange={e => { themAnh(fb.id, e.target.files); e.target.value = ''; }}
+                      />
+                      <Button
+                        size="small"
+                        icon={<PaperClipOutlined />}
+                        title={`Đính kèm ảnh (tối đa ${TOI_DA_ANH_TRA_LOI}) — nhân sự xem được trong app`}
+                        disabled={anhCua(fb.id).length >= TOI_DA_ANH_TRA_LOI}
+                        onClick={() => document.getElementById(`tl-anh-${fb.id}`)?.click()}
+                      >
+                        {anhCua(fb.id).length ? `${anhCua(fb.id).length}/${TOI_DA_ANH_TRA_LOI}` : 'Ảnh'}
+                      </Button>
                       <Button
                         type="primary"
                         size="small"
                         icon={<SendOutlined />}
+                        loading={dangGui === fb.id}
+                        title="Gửi phản hồi"
                         style={{ backgroundColor: 'var(--primary-color)', borderColor: 'var(--primary-color)' }}
                         onClick={() => handleReply(fb.id)}
                       />
+                    </div>
+                    {anhCua(fb.id).length > 0 && (
+                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
+                        {anhCua(fb.id).map((f, i) => (
+                          <AnhDaChon key={`${f.name}-${f.lastModified}-${i}`} file={f} onBo={() => boAnh(fb.id, i)} />
+                        ))}
+                      </div>
+                    )}
                     </div>
                   )}
                 </List.Item>

@@ -744,8 +744,17 @@ export const AppProvider = ({ children }) => {
     try { await apiClient.post('/feedbacks', feedbackData); await refresh('feedbacks'); } catch (e) { throw e; }
   };
 
-  const replyToFeedback = async (fbId, replyText, resolvedBy) => {
-    try { await apiClient.put(`/feedbacks/${fbId}/reply`, { replyText }); await refresh('feedbacks'); } catch (e) { throw e; }
+  // Có ảnh thì gửi multipart (máy chủ đưa ảnh lên kho ảnh), không ảnh thì gửi JSON như cũ
+  const replyToFeedback = async (fbId, replyText, resolvedBy, anh = []) => {
+    if (anh.length > 0) {
+      const form = new FormData();
+      form.append('reply', replyText || '');
+      anh.forEach(f => form.append('images', f));
+      await apiClient.postForm(`/feedbacks/${fbId}/reply`, form);
+    } else {
+      await apiClient.put(`/feedbacks/${fbId}/reply`, { replyText });
+    }
+    await refresh('feedbacks');
   };
 
   const deleteFeedback = async (fbId) => {
