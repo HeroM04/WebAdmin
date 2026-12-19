@@ -67,15 +67,27 @@ const canDuyetLai = (muc) => {
   return muc.trangThai !== 'APPROVED' || laChiTinhCong(muc);
 };
 
-/** Chữ trên nút và câu trả lời mặc định, theo loại bài. */
-const nhanNut = (muc) => {
+/** Dạng bài đăng: nhân sự hay chọn nhầm "Video xây kênh" cho bài viết lan tỏa và ngược lại. */
+const DANG_BAI = { POST: 'Bài đăng / Story', VIDEO: 'Video xây kênh' };
+
+/** Dạng hiện tại của bài đăng — máy chủ bản cũ chưa gửi `dang` thì đọc từ dòng "Dạng: …". */
+const dangHienTai = (muc) => muc?.dang || (/Dạng: VIDEO/.test(muc?.thongTin || '') ? 'VIDEO' : 'POST');
+
+/** Chữ trên nút và câu trả lời mặc định, theo loại bài. `dangMoi`: dạng bài đăng Admin chọn khác dạng cũ. */
+const nhanNut = (muc, dangMoi) => {
+  if (dangMoi) return canDuyetLai(muc) ? 'Đổi dạng, duyệt & trả lời' : 'Đổi dạng & trả lời';
   if (!canDuyetLai(muc)) return 'Đóng khiếu nại';
   if (muc.loai === 'DAO_TAO_NHOM') return 'Ghi nhận đã dự & trả lời';
   if (laChiTinhCong(muc)) return 'Bỏ chỉ tính công & trả lời';
   return 'Duyệt lại & trả lời';
 };
-const traLoiMacDinh = (muc) => {
+const traLoiMacDinh = (muc, dangMoi) => {
   const bai = `${muc.tenLoai}${muc.loai === 'DAO_TAO_NHOM' && muc.noiDung ? ` "${muc.noiDung}"` : ''} ${ngayGio(muc.guiLuc)}`;
+  if (dangMoi) {
+    return canDuyetLai(muc)
+      ? `Đã chuyển ${bai} sang "${DANG_BAI[dangMoi]}" và duyệt. Điểm đã được cộng.`
+      : `Đã chuyển ${bai} sang "${DANG_BAI[dangMoi]}".`;
+  }
   if (!canDuyetLai(muc)) {
     // Chấm công đã duyệt bị khiếu nại vì giờ sai / tính muộn / thiếu lượt ra:
     // sửa ở trang Chấm công, câu mặc định không nói "điểm đã cộng"
@@ -202,6 +214,7 @@ export const Feedback = () => {
   const [replyInputs, setReplyInputs] = useState({});
   const [replyFiles, setReplyFiles] = useState({});    // ảnh Admin chọn / dán để gửi kèm, theo id góp ý
   const [dangGui, setDangGui] = useState(null);         // id góp ý đang gửi trả lời (đưa ảnh lên mất vài giây)
+  const [dangChon, setDangChon] = useState({});         // dạng bài đăng Admin chọn lại, theo id góp ý
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -265,20 +278,38 @@ export const Feedback = () => {
    * trả lời đang gõ, trống thì câu mặc định). Bài đã được duyệt từ trước (duyệt
    * ở trang khác) thì chỉ đóng khiếu nại.
    */
+  /** Dạng bài đăng Admin chọn khác dạng đang lưu — null nếu không đổi hoặc không phải bài đăng. */
+  const dangMoiCua = (fb) => {
+    if (fb.muc?.loai !== 'BAI_DANG') return null;
+    const chon = dangChon[fb.id];
+    return chon && chon !== dangHienTai(fb.muc) ? chon : null;
+  };
+
   const duyetLai = async (fb) => {
     const muc = fb.muc;
     const cach = DUYET_LAI[muc?.loai];
     if (!cach) return;
     const go = (replyInputs[fb.id] || '').trim();
+    const dangMoi = dangMoiCua(fb);
     setDangDuyet(fb.id);
     try {
-      const traLoi = go || traLoiMacDinh(muc);
-      if (canDuyetLai(muc)) await cach.duyet(muc, fb);
+      const traLoi = go || traLoiMacDinh(muc, dangMoi);
+      if (dangMoi) {
+        // Đổi dạng và duyệt trong một lần lưu: máy chủ cộng 5đ Lan tỏa với đúng dạng mới
+        await apiClient.put(`/social-posts/${muc.id}`, canDuyetLai(muc)
+          ? { contentType: dangMoi, status: 'APPROVED' }
+          : { contentType: dangMoi });
+      } else if (canDuyetLai(muc)) await cach.duyet(muc, fb);
       await replyToFeedback(fb.id, traLoi, currentUser?.name, anhCua(fb.id));
       setReplyInputs(prev => ({ ...prev, [fb.id]: '' }));
       setReplyFiles(prev => ({ ...prev, [fb.id]: [] }));
+      setDangChon(prev => ({ ...prev, [fb.id]: undefined }));
       refresh?.(cach.nhom, 'kpi').catch?.(() => {});
-      notification.success({ message: canDuyetLai(muc) ? 'Đã duyệt lại bài và trả lời nhân sự' : 'Đã đóng khiếu nại', duration: 2 });
+      notification.success({
+        message: dangMoi ? `Đã chuyển sang "${DANG_BAI[dangMoi]}"${canDuyetLai(muc) ? ', duyệt' : ''} và trả lời nhân sự`
+          : canDuyetLai(muc) ? 'Đã duyệt lại bài và trả lời nhân sự' : 'Đã đóng khiếu nại',
+        duration: 2
+      });
     } catch (e) {
       message.error(e.message || 'Không duyệt được bài này');
     } finally {
@@ -528,21 +559,36 @@ export const Feedback = () => {
                   ) : (
                     <div style={{ marginLeft: 58 }}>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      {fb.muc && DUYET_LAI[fb.muc.loai] && (
-                        <Button
+                      {fb.muc?.loai === 'BAI_DANG' && (
+                        <Select
                           size="small"
-                          type={canDuyetLai(fb.muc) ? 'primary' : 'default'}
-                          icon={<CheckCircleOutlined />}
-                          loading={dangDuyet === fb.id}
-                          onClick={() => duyetLai(fb)}
-                          style={canDuyetLai(fb.muc) ? { backgroundColor: '#14365c', borderColor: '#14365c' } : undefined}
-                          title={canDuyetLai(fb.muc)
-                            ? `${nhanNut(fb.muc).replace(' & trả lời', '')} rồi gửi lời trả lời cho nhân sự. Ô bên cạnh trống thì gửi: "${traLoiMacDinh(fb.muc)}"`
-                            : `Không cần duyệt gì thêm — chỉ đóng khiếu nại. Ô bên cạnh trống thì gửi: "${traLoiMacDinh(fb.muc)}"`}
-                        >
-                          {nhanNut(fb.muc)}
-                        </Button>
+                          value={dangChon[fb.id] || dangHienTai(fb.muc)}
+                          onChange={v => setDangChon(prev => ({ ...prev, [fb.id]: v }))}
+                          options={Object.entries(DANG_BAI).map(([value, label]) => ({ value, label }))}
+                          style={{ width: 160 }}
+                          title="Dạng bài — nhân sự chọn nhầm thì đổi ở đây, bấm nút bên cạnh để lưu cùng lúc duyệt lại"
+                        />
                       )}
+                      {fb.muc && DUYET_LAI[fb.muc.loai] && (() => {
+                        const dangMoi = dangMoiCua(fb);
+                        const nhan = nhanNut(fb.muc, dangMoi);
+                        const chinh = canDuyetLai(fb.muc) || !!dangMoi;
+                        return (
+                          <Button
+                            size="small"
+                            type={chinh ? 'primary' : 'default'}
+                            icon={<CheckCircleOutlined />}
+                            loading={dangDuyet === fb.id}
+                            onClick={() => duyetLai(fb)}
+                            style={chinh ? { backgroundColor: '#14365c', borderColor: '#14365c' } : undefined}
+                            title={chinh
+                              ? `${nhan.replace(' & trả lời', '')} rồi gửi lời trả lời cho nhân sự. Ô bên cạnh trống thì gửi: "${traLoiMacDinh(fb.muc, dangMoi)}"`
+                              : `Không cần duyệt gì thêm — chỉ đóng khiếu nại. Ô bên cạnh trống thì gửi: "${traLoiMacDinh(fb.muc)}"`}
+                          >
+                            {nhan}
+                          </Button>
+                        );
+                      })()}
                       <Input
                         placeholder={fb.muc ? 'Lời trả lời (để trống thì gửi câu mặc định khi Duyệt lại)...' : 'Nhập phản hồi cho nhân sự (dán ảnh bằng Ctrl+V được)...'}
                         size="small"
