@@ -81,13 +81,13 @@ export const ManageMeetings = () => {
   const openAdd = () => {
     setEditingRecord(null);
     form.resetFields();
-    form.setFieldsValue({ userId: users.find(u => u.role === 'Nhân viên')?.id || users[0]?.id, status: 'PENDING', submittedAt: new Date().toISOString().slice(0, 16) });
+    form.setFieldsValue({ userId: users.find(u => u.role === 'Nhân viên')?.id || users[0]?.id, status: 'PENDING', battleType: 'MEETING', submittedAt: new Date().toISOString().slice(0, 16) });
     setModalOpen(true);
   };
 
   const openEdit = (record) => {
     setEditingRecord(record);
-    form.setFieldsValue({ userId: record.userId, submittedAt: record.submittedAt?.slice(0, 16), project: record.project, content: record.content, status: record.status, rejectReason: record.rejectReason || '' });
+    form.setFieldsValue({ userId: record.userId, submittedAt: record.submittedAt?.slice(0, 16), project: record.project, content: record.content, status: record.status, rejectReason: record.rejectReason || '', battleType: record.battleType === 'SUPPORT' ? 'SUPPORT' : 'MEETING' });
     setModalOpen(true);
   };
 
@@ -388,6 +388,11 @@ export const ManageMeetings = () => {
               </Form.Item>
             </Col>
           </Row>
+          {/* Nhân sự chọn nhầm loại thì đổi ở đây. Báo cáo đã duyệt: máy chủ gỡ điểm loại cũ rồi cộng theo loại mới */}
+          <Form.Item name="battleType" label="Loại thực chiến" rules={[{ required: true }]}
+                     extra={editingRecord?.status === 'APPROVED' ? 'Báo cáo đã duyệt: đổi loại thì điểm tính lại theo loại mới (10đ ↔ 5đ).' : undefined}>
+            <Select options={[{ value: 'MEETING', label: 'Gặp khách · 10đ' }, { value: 'SUPPORT', label: 'Hỗ trợ khách · 5đ' }]} />
+          </Form.Item>
           <Form.Item name="content" label="Nội dung báo cáo" rules={[{ required: true }]}>
             <Input.TextArea rows={4} placeholder="Mô tả nội dung cuộc gặp, kết quả đạt được..." />
           </Form.Item>
